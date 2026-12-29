@@ -1,121 +1,136 @@
 # delivery-lens
 
-Gera uma revisão visual do que foi entregue entre duas revisões git: um `report.html` (um arquivo só, funciona offline) e um `.excalidraw` por diagrama. Mostra o pedido ao lado da entrega, o mapa de mudanças, a arquitetura afetada, os sistemas tocados (dependências, API, banco, infra, CI, config), fluxos em diagrama de sequência e fluxograma, a linha do tempo da fábrica, riscos, testes e o diff por arquivo.
+English | [Português](README.pt-BR.md)
 
-A ideia vem do GitHub Next Projections, mas sem depender do GitHub.
+A visual review of what was delivered between two git revisions: a `report.html` (a single file that works offline) and one `.excalidraw` file per diagram. It puts the request next to the delivery and shows the change map, the affected architecture, the systems touched (dependencies, API, database, infra, CI, config), flows as sequence diagrams and flowcharts, the factory timeline, risks, tests and the per-file diff.
 
-## Por que agnóstico de provedor
+The idea comes from GitHub Next Projections, without depending on GitHub.
 
-A entrada principal é o git: `--repo`, `--base`, `--head`. Tudo que importa para entender a entrega está no diff, e o diff é igual no GitHub, GitLab, Azure DevOps, Bitbucket ou Gitea. O provedor só entra para metadados opcionais do PR/MR (título, descrição, autor, item de trabalho, status do CI). Se não houver CLI nem token, o relatório sai sem essa parte.
+Related repos:
 
-| Provedor | Detecção pelo remote | Metadados via |
+- [orca-software-factory](https://github.com/AndreLucasrs/orca-software-factory): the `factory` CLI calls delivery-lens at the end of each job to render its report.
+- [orca-software-factory-plugin](https://github.com/AndreLucasrs/orca-software-factory-plugin): an Orca panel that opens those reports.
+
+## Install
+
+Node 22 or newer (developed on 24). No npm dependencies.
+
+```bash
+npm install -g github:AndreLucasrs/delivery-lens
+delivery-lens --help
+```
+
+From a clone, `npm link` or `node bin/delivery-lens.js` works too.
+
+## Why provider-agnostic
+
+The main input is git: `--repo`, `--base`, `--head`. Everything that matters for understanding the delivery is in the diff, and the diff is the same on GitHub, GitLab, Azure DevOps, Bitbucket or Gitea. The provider only adds optional PR/MR metadata (title, description, author, work items, CI status). Without a CLI or token, the report simply leaves that part out.
+
+| Provider | Detected from the remote | Metadata via |
 |---|---|---|
 | GitHub | `github.com`, GHE | `gh pr view` |
 | GitLab | `gitlab.com`, `gitlab.*` | `glab mr view` |
 | Azure DevOps | `dev.azure.com`, `ssh.dev.azure.com`, `*.visualstudio.com` | `az repos pr list` + work items + policies |
-| Bitbucket Cloud | `bitbucket.org` | REST com `BITBUCKET_TOKEN` ou `BITBUCKET_USERNAME` + `BITBUCKET_APP_PASSWORD` |
-| Gitea/Forgejo | `codeberg.org`, hosts com `gitea`/`forgejo` | `tea pulls list` |
+| Bitbucket Cloud | `bitbucket.org` | REST with `BITBUCKET_TOKEN` or `BITBUCKET_USERNAME` + `BITBUCKET_APP_PASSWORD` |
+| Gitea/Forgejo | `codeberg.org`, hosts containing `gitea`/`forgejo` | `tea pulls list` |
 
-`--provider <nome>` força o provedor; `--provider none` desliga a consulta. Credenciais no remote (`https://user:token@host/...`) são removidas antes de gravar. Tokens nunca são impressos, logados nem gravados, e o stderr das CLIs é descartado.
+`--provider <name>` forces a provider; `--provider none` turns the lookup off. Credentials in the remote (`https://user:token@host/...`) are stripped before anything is written. Tokens are never printed, logged or stored, and the CLIs' stderr is discarded.
 
-## Início rápido
-
-Node 22+ (desenvolvido no 24), zero dependências.
+## Quick start
 
 ```bash
-cd delivery-lens
-node bin/delivery-lens.js run --repo ../meu-projeto --out-dir /tmp/review
+delivery-lens run --repo ../my-project --out-dir /tmp/review
 open /tmp/review/report.html
 ```
 
-Com narrativa e contexto da fábrica:
+With a narrative and factory context:
 
 ```bash
-node bin/delivery-lens.js extract --repo ../meu-projeto --base origin/main --head HEAD --out /tmp/review/extraction.json
-# um agente escreve /tmp/review/narrative.json (veja skill/SKILL.md)
-node bin/delivery-lens.js render --extraction /tmp/review/extraction.json \
-  --narrative /tmp/review/narrative.json --context ../fabrica/jobs/job-0001 --out-dir /tmp/review
+delivery-lens extract --repo ../my-project --base origin/main --head HEAD --out /tmp/review/extraction.json
+# an agent writes /tmp/review/narrative.json (see skill/SKILL.md)
+delivery-lens render --extraction /tmp/review/extraction.json \
+  --narrative /tmp/review/narrative.json --context ../my-project/factory/jobs/job-0001 --out-dir /tmp/review
 ```
 
-Comandos:
+Commands:
 
 ```
 delivery-lens extract  [--repo .] [--base <rev>] [--head HEAD] [--worktree] [--provider auto|github|gitlab|azure|bitbucket|gitea|none] [--out extraction.json]
-delivery-lens render   --extraction <file> [--narrative <file>] [--context <dir>] [--out-dir <dir>] [--lang <código>]
-delivery-lens run      extract + render (mesmas opções)
+delivery-lens render   --extraction <file> [--narrative <file>] [--context <dir>] [--out-dir <dir>] [--lang <code>]
+delivery-lens run      extract + render (same options; --out-dir defaults to ./delivery-lens-out)
 delivery-lens validate <narrative.json> [--extraction <file>]
 ```
 
-Sem `--base`, usa o merge-base de `--head` com o branch padrão do remote (`origin/HEAD`, depois `origin/main`, `origin/master`…). Se o head for o próprio branch padrão, usa `head~1`. `--worktree` inclui mudanças não commitadas e arquivos não rastreados.
+Without `--base`, it uses the merge-base of `--head` with the remote's default branch (`origin/HEAD`, then `origin/main`, `origin/master`…). If the head is the default branch itself, it uses `head~1`. `--worktree` includes uncommitted changes and untracked files.
 
-Códigos de saída: 0 ok, 1 erro de uso ou execução, 2 narrativa inválida.
+Exit codes: 0 ok, 1 usage or runtime error, 2 invalid narrative.
 
-### Idioma (`--lang`)
+### Language (`--lang`)
 
-O relatório e os diagramas saem no idioma de `--lang` (padrão `pt`):
+The report and diagrams use the language given by `--lang` (default `pt`):
 
-| Código | Idioma |
+| Code | Language |
 |---|---|
-| `pt` | português (Brasil), `<html lang="pt-BR">` |
-| `en` | inglês |
-| `es` | espanhol |
-| `de` | alemão |
-| `fr` | francês |
-| `zh` | chinês simplificado, `<html lang="zh-CN">` |
-| `ja` | japonês |
+| `pt` | Portuguese (Brazil), `<html lang="pt-BR">` |
+| `en` | English |
+| `es` | Spanish |
+| `de` | German |
+| `fr` | French |
+| `zh` | Simplified Chinese, `<html lang="zh-CN">` |
+| `ja` | Japanese |
 
-Variantes regionais caem no idioma base (`pt-PT` → `pt`, `en-GB` → `en`, `zh-TW` → `zh`). Código desconhecido vira `en`, com um aviso no stderr. Números e datas usam `Intl` com o locale escolhido.
+Regional variants map to the base language (`pt-PT` → `pt`, `en-GB` → `en`, `zh-TW` → `zh`). An unknown code falls back to `en`, with a warning on stderr. Numbers and dates use `Intl` with the chosen locale.
 
-Só o texto da interface é traduzido (títulos, rótulos, legendas, avisos, títulos dos diagramas). O que o agente escreveu em `narrative.json` aparece como está, em qualquer idioma. O CSS inclui fontes CJK do sistema (PingFang SC, Hiragino Sans, Noto Sans CJK, Microsoft YaHei, Yu Gothic), e a largura das caixas no SVG e no `.excalidraw` conta caracteres CJK como ~1em.
+Only the interface text is translated (headings, labels, legends, warnings, diagram titles). Whatever the agent wrote in `narrative.json` is shown as written, in any language. The CSS includes system CJK fonts (PingFang SC, Hiragino Sans, Noto Sans CJK, Microsoft YaHei, Yu Gothic), and box widths in the SVG and `.excalidraw` count CJK characters as about 1em.
 
-As tabelas ficam em [`src/render/locales/`](src/render/locales); `en.js` é a referência. `test/i18n.test.js` falha se algum idioma tiver chave a mais, a menos ou placeholder (`{n}`) diferente.
+The string tables live in [`src/render/locales/`](src/render/locales); `en.js` is the reference. `test/i18n.test.js` fails if a language has extra or missing keys, or different placeholders (`{n}`).
 
-## As duas camadas
+## The two layers
 
-### 1. `extract`: fatos determinísticos
+### 1. `extract`: deterministic facts
 
-Gera `extraction.json`. Mesma entrada, mesma saída (os testes conferem). Todo item leva `source: "extracted"`.
+Writes `extraction.json`. Same input, same output (the tests check this). Every item carries `source: "extracted"`.
 
-- **Arquivos**: status (added, modified, deleted, renamed com similaridade, copied, typechange), adições e remoções, binário, linguagem, papel (code, test, docs), módulo.
-- **Módulos**: diretório de primeiro nível, ou dois níveis em monorepos (`apps/x`, `packages/x`, `services/x`, `internal/x`…).
-- **Dependências**: package.json, composer.json, pyproject.toml (PEP 621, optional-dependencies, Poetry), requirements*.txt, go.mod, pom.xml (com `${propriedades}`), build.gradle(.kts), *.csproj/*.fsproj/Directory.Packages.props, Cargo.toml, Gemfile. Lista adicionadas, removidas e atualizadas, com o tipo de bump (major, minor, patch, downgrade). Lockfiles aparecem como "lockfile alterado", sem parse.
-- **API**: regex nas linhas adicionadas e removidas do diff para Express/Fastify/Koa/Hono, Fastify `route({method,url})`, FastAPI/Flask, Spring (`@GetMapping`…), ASP.NET (atributos e minimal APIs), Go (net/http, gin, echo, chi), NestJS. Rotas por arquivo: Next.js app router (`route.ts`), pages/api, SvelteKit `+server.ts`. A mesma rota removida e adicionada vira "modified".
-- **Banco**: diff de modelos e campos do Prisma; migrations SQL (create/drop/alter table, índices, views, types, extensions); migrations em código (Alembic, Django, Rails, Knex, TypeORM, Sequelize, EF Core); arquivos de modelo ORM (JPA/TypeORM `@Entity`, SQLAlchemy, Django, Sequelize, Mongoose, GORM, Drizzle, EF `DbSet`).
-- **Infra**: Dockerfile (FROM/EXPOSE), compose (serviços), Terraform (resources, data, modules), Kubernetes (kind/nome), Helm, arquivos de plataforma (fly.toml, vercel.json, serverless…).
-- **CI**: `.github/workflows`, `.gitlab-ci.yml`, `azure-pipelines*.yml`, `bitbucket-pipelines.yml`, `.gitea/workflows`, `.forgejo/workflows`, Jenkinsfile, CircleCI, Woodpecker. Jobs/stages adicionados e removidos.
-- **Config**: `.env*` (só os **nomes** das variáveis, nunca os valores), JSON/YAML (chaves de primeiro nível), tsconfig, eslint, application.yml, appsettings, Makefile, CODEOWNERS etc.
-- **Grafo de imports**: JS/TS (relativo, extensão `.js` apontando para `.ts`, `index.*`, alias `@/`, pacotes do workspace), Python (relativo e absoluto) e Go (pelo `module` do go.mod). Fica só com os arquivos alterados e os vizinhos diretos (quem eles importam e quem importa eles). Acima de 6.000 arquivos-fonte, só os alterados são lidos.
-- **Diff inline**: no máximo 400 linhas por arquivo e 12.000 no total. Arquivos sensíveis (`.env`, `*.pem`, `*.key`, `id_rsa`, `secrets.*`, `credentials.*`) nunca têm o diff embutido.
+- **Files**: status (added, modified, deleted, renamed with similarity, copied, typechange), additions and deletions, binary, language, role (code, test, docs), module.
+- **Modules**: top-level directory, or two levels in monorepos (`apps/x`, `packages/x`, `services/x`, `internal/x`…).
+- **Dependencies**: package.json, composer.json, pyproject.toml (PEP 621, optional-dependencies, Poetry), requirements*.txt, go.mod, pom.xml (with `${properties}`), build.gradle(.kts), *.csproj/*.fsproj/Directory.Packages.props, Cargo.toml, Gemfile. Lists added, removed and updated packages, with the bump type (major, minor, patch, downgrade). Lockfiles show up as "lockfile changed", without parsing.
+- **API**: regex over the added and removed diff lines for Express/Fastify/Koa/Hono, Fastify `route({method,url})`, FastAPI/Flask, Spring (`@GetMapping`…), ASP.NET (attributes and minimal APIs), Go (net/http, gin, echo, chi), NestJS. File-based routes: Next.js app router (`route.ts`), pages/api, SvelteKit `+server.ts`. The same route removed and added becomes "modified".
+- **Database**: Prisma model and field diff; SQL migrations (create/drop/alter table, indexes, views, types, extensions); code migrations (Alembic, Django, Rails, Knex, TypeORM, Sequelize, EF Core); ORM model files (JPA/TypeORM `@Entity`, SQLAlchemy, Django, Sequelize, Mongoose, GORM, Drizzle, EF `DbSet`).
+- **Infra**: Dockerfile (FROM/EXPOSE), compose (services), Terraform (resources, data, modules), Kubernetes (kind/name), Helm, platform files (fly.toml, vercel.json, serverless…).
+- **CI**: `.github/workflows`, `.gitlab-ci.yml`, `azure-pipelines*.yml`, `bitbucket-pipelines.yml`, `.gitea/workflows`, `.forgejo/workflows`, Jenkinsfile, CircleCI, Woodpecker. Jobs/stages added and removed.
+- **Config**: `.env*` (variable **names** only, never values), JSON/YAML (top-level keys), tsconfig, eslint, application.yml, appsettings, Makefile, CODEOWNERS and so on.
+- **Import graph**: JS/TS (relative, `.js` extension pointing at `.ts`, `index.*`, `@/` alias, workspace packages), Python (relative and absolute) and Go (via the go.mod `module`). Keeps only the changed files and their direct neighbors (what they import and what imports them). Above 6,000 source files, only the changed files are read.
+- **Inline diff**: at most 400 lines per file and 12,000 in total. Sensitive files (`.env`, `*.pem`, `*.key`, `id_rsa`, `secrets.*`, `credentials.*`) never have their diff embedded.
 
-### 2. `render`: relatório e diagramas
+### 2. `render`: report and diagrams
 
-Lê `extraction.json`, e opcionalmente `narrative.json` e `--context <dir>`. Escreve:
+Reads `extraction.json`, and optionally `narrative.json` and `--context <dir>`. Writes:
 
-- `report.html`: CSS, JS e SVG inline, sem CDN, claro e escuro via `prefers-color-scheme`, legível no celular (diagramas largos ganham rolagem própria e botão "ajustar").
-- `diagrams/<id>.excalidraw`: um por diagrama (`architecture`, `file-graph`, `flow-*`, `flowchart-*`, `timeline`). Retângulos, elipses e losangos com texto vinculado (`containerId` + `boundElements`), setas com `startBinding`/`endBinding` apontando para as formas, e as formas listando a seta de volta. O botão "baixar .excalidraw" no HTML embute o mesmo JSON como `data:`, então o relatório sozinho já basta.
+- `report.html`: inline CSS, JS and SVG, no CDN, light and dark via `prefers-color-scheme`, readable on a phone (wide diagrams get their own scroll and a "fit" button).
+- `diagrams/<id>.excalidraw`: one per diagram (`architecture`, `file-graph`, `flow-*`, `flowchart-*`, `timeline`). Rectangles, ellipses and diamonds with bound text (`containerId` + `boundElements`), arrows with `startBinding`/`endBinding` pointing at the shapes, and the shapes listing the arrow back. The "download .excalidraw" button in the HTML embeds the same JSON as a `data:` URL, so the report alone is enough.
 
-Seções: cabeçalho (título, provedor, base..head, autor, CI, itens de trabalho), Pedido × Entregue, mapa de mudanças (treemap + tabela de módulos), arquitetura (módulos e grafo de arquivos), sistemas tocados, fluxos, linha do tempo da fábrica, riscos e testes, arquivos com diff recolhível e filtro.
+Sections: header (title, provider, base..head, author, CI, work items), Requested × Delivered, change map (treemap + module table), architecture (modules and file graph), systems touched, flows, factory timeline, risks and tests, files with a collapsible diff and a filter.
 
-**Layout dos diagramas**: camadas determinísticas, sem biblioteca. Quebra de ciclos por DFS em ordem alfabética, camada pelo caminho mais longo, nós virtuais nas arestas longas (para a seta passar por uma vaga reservada em vez de atravessar caixas), ordenação por baricentro em 6 passadas com desempate pelo id, e arestas ortogonais com cantos arredondados. Arquitetura e grafo de arquivos vão da esquerda para a direita; fluxogramas de cima para baixo. Nós sem arestas vão para uma grade separada. Quando a mudança inteira está em um ou dois módulos (uma feature dentro de `src/`, por exemplo), a arquitetura aproxima e agrupa pelos dois diretórios abaixo do prefixo comum. Sequência: colunas espaçadas pelo tamanho da maior mensagem entre elas.
+**Diagram layout**: deterministic layers, no library. Cycles are broken by DFS in alphabetical order, layers come from the longest path, long edges get virtual nodes (so the arrow goes through a reserved slot instead of across boxes), ordering uses 6 barycenter passes with ties broken by id, and edges are orthogonal with rounded corners. Architecture and file graph go left to right; flowcharts top to bottom. Nodes without edges go to a separate grid. When the whole change sits in one or two modules (a feature inside `src/`, say), the architecture view zooms in and groups by the two directories below the common prefix. Sequence diagrams: columns spaced by the longest message between them.
 
-## Extraído × inferido
+## Extracted vs inferred
 
-| Origem | Badge | Vem de |
+| Source | Badge | Comes from |
 |---|---|---|
-| `extracted` | EXTRAÍDO | git, pelo `extract`. Determinístico. |
-| `inferred` | INFERIDO (IA), borda tracejada | `narrative.json`, escrito por um agente |
-| `provider` | PROVEDOR | CLI ou API do provedor |
-| `factory` | FÁBRICA | arquivos do `--context` |
+| `extracted` | EXTRACTED | git, via `extract`. Deterministic. |
+| `inferred` | INFERRED (AI), dashed border | `narrative.json`, written by an agent |
+| `provider` | PROVIDER | the provider's CLI or API |
+| `factory` | FACTORY | files in `--context` |
 
-Fluxos de sequência, fluxogramas, resumo do que foi entregue, lacunas, riscos e evidência de testes são sempre inferidos. Mapa de mudanças, arquitetura, sistemas e lista de arquivos são sempre extraídos.
+Sequence flows, flowcharts, the delivery summary, gaps, risks and test evidence are always inferred. The change map, architecture, systems and file list are always extracted.
 
-## Contrato da narrativa
+## Narrative contract
 
-`narrative.json` é escrito por um agente (Claude Code, Codex, Copilot, pi…), nunca pela ferramenta. Esquema: [`schema/narrative.schema.json`](schema/narrative.schema.json). Exemplo: [`examples/narrative.example.json`](examples/narrative.example.json). Instruções para o agente: [`skill/SKILL.md`](skill/SKILL.md).
+`narrative.json` is written by an agent (Claude Code, Codex, Copilot, Pi…), never by the tool. Schema: [`schema/narrative.schema.json`](schema/narrative.schema.json). Example: [`examples/narrative.example.json`](examples/narrative.example.json). Instructions for the agent: [`skill/SKILL.md`](skill/SKILL.md).
 
-Campos: `version` ("1"), `agent`, `summary` (`requested`, `delivered`, `gaps`), `highlights`, `flows` (participantes + passos com `kind` sync/async/return e `changed`), `flowcharts` (nós start/end/process/decision/io + arestas), `risks` (low/medium/high), `tests` (`evidence` com pass/fail/skipped/unknown, `notTested`). Quase tudo aceita `files` para citar a origem.
+Fields: `version` ("1"), `agent`, `summary` (`requested`, `delivered`, `gaps`), `highlights`, `flows` (participants + steps with `kind` sync/async/return and `changed`), `flowcharts` (start/end/process/decision/io nodes + edges), `risks` (low/medium/high), `tests` (`evidence` with pass/fail/skipped/unknown, `notTested`). Almost everything accepts `files` to cite where it came from.
 
-O render valida antes de desenhar: esquema (tipos, enums, obrigatórios, propriedades desconhecidas, padrão dos ids) e semântica (passo com participante não declarado, aresta para nó inexistente, ids duplicados). Erro sai assim e com código 2:
+Render validates before drawing: schema (types, enums, required fields, unknown properties, id pattern) and semantics (a step with an undeclared participant, an edge to a missing node, duplicate ids). Errors look like this and exit with code 2:
 
 ```
 narrative n.json is invalid:
@@ -123,58 +138,63 @@ narrative n.json is invalid:
   - $.flows[0].steps[2].to: unknown participant "cache" (declare it in participants)
 ```
 
-Arquivo citado que não está no diff vira aviso no rodapé do relatório.
+A cited file that is not in the diff becomes a warning in the report footer.
 
-## Contrato com a fábrica (`--context <dir>`)
+## Factory contract (`--context <dir>`)
 
-O diretório do job pode ter (tudo opcional):
+The job directory may contain (all optional):
 
 ```
 job.json            { id, type, title, card, base, head, status, rounds }
-intake.md           -> "Pedido"
-spec.md             -> "Pedido"
+intake.md           -> "Requested"
+spec.md             -> "Requested"
 round-N/build.md
 round-N/gate.txt    -> pass/fail (gate: pass, exit code 0, "3 failed", PASS/FAIL...)
-round-N/review-*.md -> veredito (Verdict: APPROVE / REQUEST_CHANGES, aprovado, LGTM...)
+round-N/review-*.md -> verdict (Verdict: APPROVE / REQUEST_CHANGES, approved, LGTM...)
 decision.md
 ```
 
-Card, intake e spec aparecem como "Pedido"; o diff é a "Entrega". As rodadas viram uma linha do tempo (também exportada como `.excalidraw`) com o resultado do gate e o veredito de cada revisor. Um exemplo está em [`examples/factory-job`](examples/factory-job).
+Card, intake and spec show up as "Requested"; the diff is the "Delivered" side. The rounds become a timeline (also exported as `.excalidraw`) with the gate result and each reviewer's verdict. There is an example in [`examples/factory-job`](examples/factory-job). [orca-software-factory](https://github.com/AndreLucasrs/orca-software-factory) writes exactly this layout.
 
-## O que foi testado
+## Testing
 
-`npm test` (node:test, sem dependências). Último resultado: **70 testes, 70 passando**.
+`npm test` (node:test, no dependencies) runs 85 tests.
 
-- Extração em repositórios git criados em diretório temporário: rename com `oldPath`, deleção, binário, adição, bump de dependências (npm, pyproject, go.mod), rotas Express/FastAPI/Go, migration SQL e diff do Prisma, Dockerfile, compose, Terraform, k8s, CI dos cinco provedores (GitHub, GitLab, Azure, Bitbucket, Gitea), nomes de variáveis do `.env.example` sem valores, grafo de imports JS/TS/Python/Go, `--worktree` com arquivo não rastreado, base padrão pelo merge-base, remoção de credenciais do remote, determinismo.
-- Parsers isolados: pom com propriedades, csproj, Cargo, Poetry, requirements, Gradle, regex de rotas (Express, Fastify, FastAPI, Flask, Spring, ASP.NET, Go, NestJS), rotas por arquivo, migrations em código, ORM, jobs de CI, parser de diff unificado, resolução de imports em monorepo.
-- Provedores: detecção por URL (https, ssh, scp, Azure nas três formas, subgrupos do GitLab), mapeamento dos payloads de gh/glab/az/tea/Bitbucket com exec e fetch falsos, degradação sem CLI, sem branch ou sem credenciais, token do Bitbucket fora da saída.
-- Narrativa: exemplo válido, erros de esquema e semânticos com mensagens claras, aviso de arquivo citado fora do diff.
-- Diagramas: layout sem sobreposição e determinístico, ciclos roteados, Excalidraw válido (ids únicos, bindings resolvendo nos dois sentidos, texto com container que o lista), saída determinística, validador pegando documentos quebrados, escape de rótulos no SVG.
-- Relatório: sem recurso externo (nenhum `<link>`, `<script src>`, `<img>`, e todo `http(s)` só em `<a>` de conteúdo), todas as seções, badges certos por seção, timeline da fábrica, escape de HTML vindo da narrativa, funcionamento sem narrativa e sem contexto, CLI com código 2 para narrativa inválida.
-- Rodado de ponta a ponta em um repositório real (21 arquivos, uma feature TypeScript com Clean Architecture) com narrativa escrita a partir do diff, e num diff de 5.000+ arquivos para ver se aguenta (aguenta; o HTML fica com ~5 MB).
+- Extraction in git repos created in a temp directory: rename with `oldPath`, deletion, binary, addition, dependency bumps (npm, pyproject, go.mod), Express/FastAPI/Go routes, SQL migration and Prisma diff, Dockerfile, compose, Terraform, k8s, CI for the five providers (GitHub, GitLab, Azure, Bitbucket, Gitea), `.env.example` variable names without values, JS/TS/Python/Go import graph, `--worktree` with an untracked file, default base from the merge-base, credential stripping from the remote, determinism.
+- Isolated parsers: pom with properties, csproj, Cargo, Poetry, requirements, Gradle, route regexes (Express, Fastify, FastAPI, Flask, Spring, ASP.NET, Go, NestJS), file-based routes, code migrations, ORM, CI jobs, unified diff parser, import resolution in a monorepo.
+- Providers: detection by URL (https, ssh, scp, Azure in its three forms, GitLab subgroups), mapping of gh/glab/az/tea/Bitbucket payloads with fake exec and fetch, degrading without a CLI, branch or credentials, Bitbucket token kept out of the output.
+- Narrative: valid example, schema and semantic errors with clear messages, warning for a cited file outside the diff.
+- Diagrams: layout without overlap and deterministic, routed cycles, valid Excalidraw (unique ids, bindings resolving both ways, text with a container that lists it), deterministic output, the validator catching broken documents, label escaping in SVG.
+- Report: no external resources (no `<link>`, `<script src>`, `<img>`, and every `http(s)` only inside content `<a>` tags), all sections, the right badges per section, factory timeline, HTML escaping of narrative content, working without narrative and without context, CLI exiting with 2 on an invalid narrative.
+- Locales: every language has the same keys and placeholders.
+- Run end to end on a real repository (21 files, a TypeScript feature) with a narrative written from the diff, and on a 5,000+ file diff to see whether it holds up (it does; the HTML is about 5 MB).
 
-## O que não foi testado
+## Not tested
 
-- Os `.excalidraw` foram validados contra a estrutura do esquema do Excalidraw (campos obrigatórios, bindings, containers), mas não foram abertos de forma automatizada no excalidraw.com nem no plugin do Orca.
-- As CLIs reais `glab`, `tea` e `az repos pr` e a API do Bitbucket: só payloads simulados. O `gh` real rodou (sem PR para o branch, degradou como esperado).
-- Largura de celular: conferida no Chrome headless a 500 px (o mínimo dele), não num aparelho a 390 px.
-- Regex de rotas e migrations pega os padrões comuns em uma linha; rotas montadas dinamicamente, prefixos de router aninhados e decorators em várias linhas passam despercebidos.
-- Grafo de imports não lê `tsconfig.paths` além de `@/` e `~/`, nem imports de Java, C#, Kotlin ou Rust.
-- Grafos densos (dezenas de arestas entre arquivos) ficam legíveis com rolagem, mas carregados.
+- The `.excalidraw` files were validated against the structure of the Excalidraw schema (required fields, bindings, containers), but not opened automatically on excalidraw.com or in the Orca plugin.
+- The real `glab`, `tea` and `az repos pr` CLIs and the Bitbucket API: only simulated payloads. The real `gh` ran (no PR for the branch, it degraded as expected).
+- Phone width: checked in headless Chrome at 500 px (its minimum), not on a 390 px device.
+- The route and migration regexes catch common single-line patterns; dynamically mounted routes, nested router prefixes and multi-line decorators slip through.
+- The import graph does not read `tsconfig.paths` beyond `@/` and `~/`, nor imports in Java, C#, Kotlin or Rust.
+- Dense graphs (dozens of edges between files) stay readable with scrolling, but crowded.
 
-## Estrutura
+## Layout
 
 ```
 bin/delivery-lens.js        CLI
-src/git.js                  git via execFileSync (sem shell)
-src/extract/                diff, módulos, manifests, sistemas, imports, orquestração
-src/providers/              detecção pelo remote + metadados opcionais
-src/narrative.js            validador (subconjunto de JSON Schema + checagens semânticas)
-src/context.js              leitura do job da fábrica
-src/render/                 layout, cenas, SVG, Excalidraw, HTML
-src/render/locales/         textos da interface por idioma (pt, en, es, de, fr, zh, ja)
+src/git.js                  git via execFileSync (no shell)
+src/extract/                diff, modules, manifests, systems, imports, orchestration
+src/providers/              remote detection + optional metadata
+src/narrative.js            validator (JSON Schema subset + semantic checks)
+src/context.js              reads the factory job
+src/render/                 layout, scenes, SVG, Excalidraw, HTML
+src/render/locales/         interface strings per language (pt, en, es, de, fr, zh, ja)
 schema/narrative.schema.json
 skill/SKILL.md
-examples/                   narrativa e job da fábrica de exemplo
+examples/                   sample narrative and factory job
 test/                       node:test
 ```
+
+## License
+
+MIT
