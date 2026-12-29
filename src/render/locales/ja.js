@@ -47,4 +47,9 @@ export default {
   modulesHidden: { one: '影響の小さいモジュール {n} 件を非表示', other: '影響の小さいモジュール {n} 件を非表示' },
   nodesHidden: { one: '{n} ノードを非表示', other: '{n} ノードを非表示' },
   largeRepo: '大きなリポジトリのため、変更ファイルの import のみ解析しました',
+  diagFileGraphGrouped: '依存グラフ — ディレクトリ単位',
+  diagArchitectureGrouped: 'アーキテクチャ — 親ディレクトリ単位',
+  denseGrouped: '密なグラフ（ファイルまたはモジュール間のエッジ {n} 本）：エッジを件数付きでまとめています。完全なグラフは下にあります。',
+  showFullGraph: '完全なグラフを表示（エッジ {n} 本）',
+  groupChanged: '{n} 件変更',
 };

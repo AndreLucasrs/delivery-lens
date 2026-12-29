@@ -47,4 +47,9 @@ export default {
   modulesHidden: { one: '已隐藏 {n} 个影响较小的模块', other: '已隐藏 {n} 个影响较小的模块' },
   nodesHidden: { one: '已隐藏 {n} 个节点', other: '已隐藏 {n} 个节点' },
   largeRepo: '仓库较大：仅扫描了变更文件中的导入',
+  diagFileGraphGrouped: '依赖图 — 按目录分组',
+  diagArchitectureGrouped: '架构 — 按父目录分组',
+  denseGrouped: '密集图（文件或模块之间共 {n} 条边）：边已按数量合并。完整图在下方。',
+  showFullGraph: '显示完整图（{n} 条边）',
+  groupChanged: '{n} 个已变更',
 };

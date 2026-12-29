@@ -3,7 +3,7 @@
 import { esc, markdown, safeHref } from './html-util.js';
 import { sceneToSvg } from './svg.js';
 import { sceneToExcalidraw } from './excalidraw.js';
-import { focusedGrouping, architectureScene, fileGraphScene, sequenceScene, flowchartScene, timelineScene } from './diagrams.js';
+import { focusedGrouping, architectureScene, fileGraphScene, groupedFileGraphScene, groupedArchitectureScene, isDense, sequenceScene, flowchartScene, timelineScene } from './diagrams.js';
 import { localize } from './i18n.js';
 import { STYLE, SCRIPT } from './assets.js';
 
@@ -17,9 +17,15 @@ export function renderReport({ extraction: ex, narrative = null, context = null,
   const T = localize(lang);
   const num = T.num;
   const scenes = [];
+  // Dense graphs (> DENSE_EDGES drawn edges) get a grouped view by default; the
+  // full one stays in the HTML (collapsed) and is exported to .excalidraw too.
   const arch = architectureScene(ex, { T });
+  const archGrouped = isDense(arch) ? groupedArchitectureScene(ex, { T }) : null;
+  if (archGrouped) scenes.push(archGrouped);
   scenes.push(arch);
   const fg = fileGraphScene(ex, { T });
+  const fgGrouped = isDense(fg) ? groupedFileGraphScene(ex, { T }) : null;
+  if (fgGrouped) scenes.push(fgGrouped);
   if (fg) scenes.push(fg);
   const seqs = (narrative?.flows || []).map(sequenceScene);
   const fcs = (narrative?.flowcharts || []).map(flowchartScene);
@@ -106,7 +112,10 @@ ${links.length ? `<p class="links">${links.join(' · ')}</p>` : ''}
 ${stackTable([T.modules, T.files, '+/−', '', T.systems], (ex.modules || []).map((m) => `<tr><td><code>${esc(m.name)}</code></td><td>${m.files}</td><td class="nowrap"><span class="pos">+${num(m.additions)}</span> <span class="neg">−${num(m.deletions)}</span></td><td class="barcol">${bar(m.additions, m.deletions, maxChurn(ex.modules))}</td><td>${m.systems.map((s) => `<span class="chip">${esc(s)}</span>`).join(' ')}</td></tr>`), { cls: 'mods', headClass: ['', '', '', 'barcol', ''] })}</section>`);
 
   /* ---------- architecture ---------- */
-  sections.push(`<section id="arch"><h2>${esc(T.architecture)}</h2>${diagramCard(arch, T.architectureHint)}${fg ? diagramCard(fg) : `<p class="empty">${esc(T.noGraph)}</p>`}</section>`);
+  const denseCard = (grouped, full, hint = '') => `${diagramCard(grouped, `${hint ? `${hint} ` : ''}${T.fmt('denseGrouped', { n: full.arrows.length })}`)}<details class="full-graph"><summary>${esc(T.fmt('showFullGraph', { n: full.arrows.length }))}</summary>${diagramCard(full, hint)}</details>`;
+  const archHtml = archGrouped ? denseCard(archGrouped, arch, T.architectureHint) : diagramCard(arch, T.architectureHint);
+  const fgHtml = !fg ? `<p class="empty">${esc(T.noGraph)}</p>` : fgGrouped ? denseCard(fgGrouped, fg) : diagramCard(fg);
+  sections.push(`<section id="arch"><h2>${esc(T.architecture)}</h2>${archHtml}${fgHtml}</section>`);
 
   /* ---------- systems ---------- */
   sections.push(`<section id="systems"><h2>${esc(T.systemsTouched)} ${badge('extracted')}</h2>${systemsHtml(ex, T)}</section>`);

@@ -47,4 +47,9 @@ export default {
   modulesHidden: { one: '{n} Modul mit geringerer Auswirkung ausgeblendet', other: '{n} Module mit geringerer Auswirkung ausgeblendet' },
   nodesHidden: { one: '{n} Knoten ausgeblendet', other: '{n} Knoten ausgeblendet' },
   largeRepo: 'großes Repo: nur Imports aus geänderten Dateien wurden analysiert',
+  diagFileGraphGrouped: 'Abhängigkeitsgraph — nach Verzeichnis gruppiert',
+  diagArchitectureGrouped: 'Architektur — nach übergeordnetem Verzeichnis gruppiert',
+  denseGrouped: 'Dichter Graph ({n} Kanten zwischen Dateien oder Modulen): Kanten sind mit Anzahl gruppiert. Der vollständige Graph steht unten.',
+  showFullGraph: 'Vollständigen Graphen anzeigen ({n} Kanten)',
+  groupChanged: '{n} geändert',
 };

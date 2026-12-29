@@ -49,4 +49,9 @@ export default {
   modulesHidden: { one: '{n} lower-impact module hidden', other: '{n} lower-impact modules hidden' },
   nodesHidden: { one: '{n} node hidden', other: '{n} nodes hidden' },
   largeRepo: 'large repo: only imports from changed files were scanned',
+  diagFileGraphGrouped: 'Dependency graph — grouped by directory',
+  diagArchitectureGrouped: 'Architecture — grouped by parent directory',
+  denseGrouped: 'Dense graph ({n} edges between files or modules): edges are grouped with counts. The full graph is below.',
+  showFullGraph: 'Show the full graph ({n} edges)',
+  groupChanged: '{n} changed',
 };

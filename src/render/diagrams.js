@@ -81,7 +81,7 @@ export function architectureScene(ex, { maxNodes = 24, T = EN } = {}) {
   return scene;
 }
 
-function architectureSceneInner(ex, { maxNodes, T }) {
+function architectureSceneInner(ex, { maxNodes, T, id = 'architecture' }) {
   const ig = ex.importGraph || { modules: [], moduleEdges: [] };
   const modStats = new Map((ex.modules || []).map((m) => [m.name, m]));
   const degree = new Map();
@@ -104,7 +104,7 @@ function architectureSceneInner(ex, { maxNodes, T }) {
   });
   const edges = ig.moduleEdges.filter((e) => keep.has(e.from) && keep.has(e.to));
   return graphScene({
-    id: 'architecture', title: T.diagArchitecture, kind: 'architecture', source: 'extracted', nodes, edges,
+    id, title: T.diagArchitecture, kind: 'architecture', source: 'extracted', nodes, edges,
     edgeLabel: (e) => (e.count > 1 ? T.plural('nImports', e.count) : null), direction: 'LR',
     note: hidden > 0 ? T.plural('modulesHidden', hidden) : null,
   });
@@ -134,6 +134,115 @@ export function fileGraphScene(ex, { maxNodes = 36, T = EN } = {}) {
     id: 'file-graph', title: T.diagFileGraph, kind: 'dependency-graph', source: 'extracted', nodes, edges, direction: 'LR',
     note: ig.nodes.length > nodes.length ? T.plural('nodesHidden', ig.nodes.length - nodes.length) : (ig.truncated ? T.largeRepo : null),
   });
+}
+
+/* ---------------------------------------------------------- dense graphs --- */
+
+/**
+ * Above this many drawn edges a graph switches to a grouped view by default.
+ * Why 40: the file graph shows at most 36 nodes and the layered layout routes
+ * every edge through the channels between adjacent columns. Past ~40 edges the
+ * average node has more than two connections, channels carry several parallel
+ * polylines and crossings grow with the product of the edges in neighbouring
+ * channels, so arrows can no longer be followed by eye. Below it the full file
+ * graph stays readable, so the grouped view would only hide detail.
+ */
+export const DENSE_EDGES = 40;
+
+export const isDense = (scene, limit = DENSE_EDGES) => !!scene && scene.arrows.length > limit;
+
+/** Aggregate edges onto group keys: self-loops dropped, counts summed, sorted. */
+export function aggregateEdges(edges, keyOf) {
+  const m = new Map();
+  for (const e of edges) {
+    const a = keyOf(e.from); const b = keyOf(e.to);
+    if (a === b) continue;
+    const k = `${a}\0${b}`;
+    m.set(k, { from: a, to: b, count: (m.get(k)?.count || 0) + (e.count || 1) });
+  }
+  return [...m.values()].sort((x, y) => x.from.localeCompare(y.from) || x.to.localeCompare(y.to));
+}
+
+/** Parent directory of a group key ("apps/web/src" -> "apps/web"; top level stays). */
+export function parentKey(k) {
+  const s = String(k).replace(/\/$/, '');
+  const i = s.lastIndexOf('/');
+  return i < 0 ? s : s.slice(0, i);
+}
+
+/**
+ * Coarsen group keys one directory level at a time until the aggregated graph
+ * has at most `limit` edges, stopping before everything collapses into one node.
+ * @returns {{ keyOf: (id: string) => string, edges: {from:string,to:string,count:number}[], level: number }}
+ */
+export function coarsenUntil(edges, keyOf, limit = DENSE_EDGES) {
+  let f = keyOf; let agg = aggregateEdges(edges, f); let level = 0;
+  const ids = [...new Set(edges.flatMap((e) => [e.from, e.to]))];
+  while (agg.length > limit && level < 12) {
+    const g = f;
+    const nf = (x) => parentKey(g(x));
+    if (ids.every((id) => nf(id) === g(id))) break;
+    const next = aggregateEdges(edges, nf);
+    if (!next.length) break;
+    f = nf; agg = next; level++;
+  }
+  return { keyOf: f, edges: agg, level };
+}
+
+const dirOf = (id) => { const s = id.replace(/\/$/, ''); const i = s.lastIndexOf('/'); return i < 0 ? '(root)' : s.slice(0, i); };
+
+/** File graph with files grouped by directory (coarsened further if still dense). */
+export function groupedFileGraphScene(ex, { maxNodes = 36, T = EN, limit = DENSE_EDGES } = {}) {
+  const ig = ex.importGraph || { nodes: [], edges: [] };
+  if (!ig.nodes.length) return null;
+  const { keyOf, edges } = coarsenUntil(ig.edges, (id) => (id.endsWith('/') ? id.replace(/\/$/, '') || '(root)' : dirOf(id)), limit);
+  const fileStatus = new Map((ex.files || []).map((f) => [f.path, f]));
+  const groups = new Map();
+  for (const n of ig.nodes) {
+    const k = keyOf(n.id);
+    const g = groups.get(k) || { id: k, files: 0, changed: 0, added: 0 };
+    g.files++;
+    if (n.changed) { g.changed++; if (fileStatus.get(n.id)?.status === 'added') g.added++; }
+    groups.set(k, g);
+  }
+  const degree = new Map();
+  for (const e of edges) { degree.set(e.from, (degree.get(e.from) || 0) + e.count); degree.set(e.to, (degree.get(e.to) || 0) + e.count); }
+  const ranked = [...groups.values()].sort((a, b) => (b.changed - a.changed) || ((degree.get(b.id) || 0) - (degree.get(a.id) || 0)) || a.id.localeCompare(b.id));
+  const keep = new Set(ranked.slice(0, maxNodes).map((g) => g.id));
+  const nodes = [...keep].sort().map((id) => {
+    const g = groups.get(id);
+    const lines = [truncate(id, 34), g.changed ? `${T.plural('nFiles', g.files)} · ${T.fmt('groupChanged', { n: g.changed })}` : T.plural('nFiles', g.files)];
+    const tone = !g.changed ? 'context' : g.added === g.changed && g.changed === g.files ? 'added' : 'changed';
+    return { id, lines, tone, title: id, ...boxSize(lines, { min: 130, max: 260 }) };
+  });
+  const kept = edges.filter((e) => keep.has(e.from) && keep.has(e.to));
+  return graphScene({
+    id: 'file-graph-grouped', title: T.diagFileGraphGrouped, kind: 'dependency-graph', source: 'extracted', nodes, edges: kept, direction: 'LR',
+    edgeLabel: (e) => T.plural('nImports', e.count),
+    note: groups.size > nodes.length ? T.plural('nodesHidden', groups.size - nodes.length) : null,
+  });
+}
+
+/** Architecture with modules merged into their parent directory until it is not dense. */
+export function groupedArchitectureScene(ex, { maxNodes = 24, T = EN, limit = DENSE_EDGES } = {}) {
+  const focus = focusedGrouping(ex);
+  const baseMods = focus ? focus.modules : (ex.modules || []);
+  const baseEdges = focus ? focus.moduleEdges : (ex.importGraph?.moduleEdges || []);
+  const baseAll = focus ? focus.all : (ex.importGraph?.modules || []).map((m) => m.name);
+  const { keyOf, edges } = coarsenUntil(baseEdges, (k) => k, limit);
+  const mods = new Map();
+  for (const m of baseMods) {
+    const k = keyOf(m.name);
+    const g = mods.get(k) || { name: k, files: 0, additions: 0, deletions: 0, statuses: {}, systems: [] };
+    g.files += m.files; g.additions += m.additions; g.deletions += m.deletions;
+    for (const [st, n] of Object.entries(m.statuses || {})) g.statuses[st] = (g.statuses[st] || 0) + n;
+    for (const sy of m.systems || []) if (!g.systems.includes(sy)) g.systems.push(sy);
+    mods.set(k, g);
+  }
+  const all = [...new Set([...baseAll, ...baseMods.map((m) => m.name)].map(keyOf))].sort();
+  const scene = architectureSceneInner({ ...ex, modules: [...mods.values()], importGraph: { modules: all.map((name) => ({ name })), moduleEdges: edges } }, { maxNodes, T, id: 'architecture-grouped' });
+  scene.title = T.diagArchitectureGrouped;
+  return scene;
 }
 
 function graphScene({ id, title, kind, source, nodes, edges, edgeLabel, direction, note, shapeOf }) {

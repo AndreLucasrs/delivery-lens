@@ -87,6 +87,7 @@ figure.diagram{margin:0 0 16px;border:1px solid var(--border);border-radius:12px
 figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--surface2)}
 .dtitle{font-weight:600}.dactions{margin-left:auto;display:flex;gap:8px;align-items:center}
 .dactions a,.dactions button{font:inherit;font-size:.8rem;color:var(--accent);background:none;border:1px solid var(--border);border-radius:6px;padding:2px 8px;cursor:pointer;text-decoration:none}
+details.full-graph{margin:-8px 0 16px}details.full-graph>summary{font-weight:400;font-size:.88rem;color:var(--accent);padding:4px 2px 8px}
 figure.diagram .hint{padding:6px 12px 0;margin:0}
 .dscroll{overflow:auto;padding:10px;max-height:78vh;-webkit-overflow-scrolling:touch}
 .dscroll svg{display:block;max-width:none;height:auto}

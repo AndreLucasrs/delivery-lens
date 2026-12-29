@@ -47,4 +47,9 @@ export default {
   modulesHidden: { one: '{n} module à faible impact masqué', other: '{n} modules à faible impact masqués' },
   nodesHidden: { one: '{n} nœud masqué', other: '{n} nœuds masqués' },
   largeRepo: 'gros dépôt : seuls les imports des fichiers modifiés ont été analysés',
+  diagFileGraphGrouped: 'Graphe de dépendances — regroupé par répertoire',
+  diagArchitectureGrouped: 'Architecture — regroupée par répertoire parent',
+  denseGrouped: 'Graphe dense ({n} arêtes entre fichiers ou modules) : les arêtes sont regroupées avec leur nombre. Le graphe complet est ci-dessous.',
+  showFullGraph: 'Afficher le graphe complet ({n} arêtes)',
+  groupChanged: '{n} modifiés',
 };

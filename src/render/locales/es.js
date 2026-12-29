@@ -47,4 +47,9 @@ export default {
   modulesHidden: { one: '{n} módulo de menor impacto oculto', other: '{n} módulos de menor impacto ocultos' },
   nodesHidden: { one: '{n} nodo oculto', other: '{n} nodos ocultos' },
   largeRepo: 'repositorio grande: solo se analizaron los imports de los archivos cambiados',
+  diagFileGraphGrouped: 'Grafo de dependencias — agrupado por directorio',
+  diagArchitectureGrouped: 'Arquitectura — agrupada por directorio padre',
+  denseGrouped: 'Grafo denso ({n} aristas entre archivos o módulos): las aristas se agrupan con su recuento. El grafo completo está debajo.',
+  showFullGraph: 'Mostrar el grafo completo ({n} aristas)',
+  groupChanged: '{n} cambiados',
 };
