@@ -2,6 +2,8 @@
 // Every detector is a pure function over (path, before, after, diff lines) so it
 // can be tested without git.
 
+import { routesInFile, supportsFileRoutes } from './routes.js';
+
 const base = (p) => p.split('/').pop();
 const METHODS = 'get|post|put|patch|delete|options|head|all';
 
@@ -60,11 +62,44 @@ export function fileRoute(path) {
   return null;
 }
 
-export function detectRoutes(path, status, added, removed) {
+/**
+ * Routes touched by a file change.
+ * With file contents (`before`/`after`), routes are parsed per file (multi-line
+ * declarations, in-file and imported prefixes) and compared: present only at
+ * head = added, only at base = removed, in both with the declaration on a
+ * changed line = modified. Without contents, falls back to single-line regexes
+ * on the changed lines.
+ * @param {{ before?: string|null, after?: string|null, oldPath?: string, mountsBefore?: any[], mountsAfter?: any[] }} [opts]
+ */
+export function detectRoutes(path, status, added, removed, opts = {}) {
   const out = [];
   const fr = fileRoute(path);
   if (fr) out.push({ ...fr, change: status === 'deleted' ? 'removed' : status === 'added' ? 'added' : 'modified', file: path, line: null });
   if (!ROUTE_FILE_EXT.test(path)) return out;
+  const { before = null, after = null, oldPath = path, mountsBefore = [], mountsAfter = [] } = opts;
+  if ((before !== null || after !== null) && supportsFileRoutes(path)) {
+    const a = routesInFile(path, after, { mounts: mountsAfter });
+    const b = routesInFile(oldPath, before, { mounts: mountsBefore });
+    const addedLines = new Set(added.map((l) => l.line));
+    const removedLines = new Set(removed.map((l) => l.line));
+    const touches = (r, set) => { for (let i = r.line; i <= r.endLine; i++) if (set.has(i)) return true; return false; };
+    const key = (r) => `${r.method} ${r.path}`;
+    const pick = (list, set) => {
+      const m = new Map();
+      for (const r of list) { const k = key(r); const prev = m.get(k); if (!prev || (!touches(prev, set) && touches(r, set))) m.set(k, r); }
+      return m;
+    };
+    const plus = pick([...a.routes, ...a.mounts], addedLines);
+    const minus = pick([...b.routes, ...b.mounts], removedLines);
+    for (const [k, r] of plus) {
+      const old = minus.get(k);
+      const change = !old ? 'added' : (touches(r, addedLines) || touches(old, removedLines)) ? 'modified' : null;
+      if (!change || (r.method === 'PREFIX' && change === 'modified' && !touches(r, addedLines))) continue;
+      out.push({ method: r.method, path: r.path, framework: r.framework, line: r.line, change, file: path });
+    }
+    for (const [k, r] of minus) if (!plus.has(k)) out.push({ method: r.method, path: r.path, framework: r.framework, line: r.line, change: 'removed', file: path });
+    return out;
+  }
   const plus = new Map();
   const minus = new Map();
   for (const l of added) { const r = matchRoute(l.text); if (r) plus.set(`${r.method} ${r.path}`, { ...r, line: l.line }); }
@@ -128,16 +163,32 @@ export function codeMigrationOperations(text) {
     [/\.removeColumn\(\s*['"](\w+)['"]\s*,\s*['"](\w+)/g, 'drop column'],
     [/migrationBuilder\.CreateTable\(\s*name:\s*"(\w+)"/g, 'create table'],
     [/migrationBuilder\.DropTable\(\s*name:\s*"(\w+)"/g, 'drop table'],
-    [/migrationBuilder\.AddColumn<[^>]+>\(\s*name:\s*"(\w+)"[\s\S]{0,80}?table:\s*"(\w+)"/g, 'add column*'],
+    [/migrationBuilder\.AddColumn<[^>]+>\(\s*name:\s*"(\w+)"[\s\S]{0,200}?table:\s*"(\w+)"/g, 'add column*'],
+    [/migrationBuilder\.DropColumn\(\s*name:\s*"(\w+)"[\s\S]{0,200}?table:\s*"(\w+)"/g, 'drop column*'],
+    // Liquibase XML and YAML changelogs
+    [/<createTable\b[^>]*?\btableName="([\w.]+)"/g, 'create table'],
+    [/<dropTable\b[^>]*?\btableName="([\w.]+)"/g, 'drop table'],
+    [/<addColumn\b[^>]*?\btableName="([\w.]+)"[^>]*>\s*<column\b[^>]*?\bname="(\w+)"/g, 'add column'],
+    [/<dropColumn\b[^>]*?\btableName="([\w.]+)"[^>]*?\bcolumnName="(\w+)"/g, 'drop column'],
+    [/-\s*createTable:\s*\n(?:\s+[\w]+:.*\n)*?\s+tableName:\s*['"]?([\w.]+)/g, 'create table'],
+    [/-\s*dropTable:\s*\n(?:\s+[\w]+:.*\n)*?\s+tableName:\s*['"]?([\w.]+)/g, 'drop table'],
   ];
   for (const [re, op] of pats) {
     for (const m of text.matchAll(re)) {
-      if (op === 'add column*') ops.push({ op: 'add column', target: m[2], detail: m[1] });
+      if (op === 'add column*' || op === 'drop column*') ops.push({ op: op.slice(0, -1), target: m[2], detail: m[1] });
       else ops.push({ op, target: m[1], detail: m[2] || null });
     }
   }
   // Raw SQL embedded in code migrations (queryRunner.query("CREATE TABLE ..."), op.execute)
   return ops.concat(sqlOperations(text));
+}
+
+/** Operations present at head and not at base (multiset difference, head order). */
+export function opsDiff(beforeOps, afterOps) {
+  const left = new Map();
+  const key = (o) => `${o.op}\0${o.target}\0${o.detail ?? ''}`;
+  for (const o of beforeOps) left.set(key(o), (left.get(key(o)) || 0) + 1);
+  return afterOps.filter((o) => { const n = left.get(key(o)) || 0; if (n) { left.set(key(o), n - 1); return false; } return true; });
 }
 
 /** Prisma schema: models/enums and their fields. */
@@ -199,12 +250,16 @@ export function detectDb(path, status, before, after, added, removed) {
     return { kind: 'prisma-schema', file: path, change: status, operations: diffPrisma(before || '', after || '') };
   }
   if (isMigrationPath(path) || (b.endsWith('.sql') && /(schema|migration|ddl)/i.test(path))) {
-    const addedText = status === 'added' ? (after || '') : added.map((l) => l.text).join('\n');
-    const ops = path.endsWith('.sql') ? sqlOperations(addedText) : codeMigrationOperations(addedText);
+    const parse = path.endsWith('.sql') ? sqlOperations : codeMigrationOperations;
+    // Whole statements: with both revisions, diff the parsed operations so a
+    // statement spread over several lines counts even when one line changed.
+    const ops = status === 'added' ? parse(after || '')
+      : (before !== null && after !== null) ? opsDiff(parse(before), parse(after))
+        : parse(added.map((l) => l.text).join('\n'));
     if (status === 'deleted') return { kind: 'migration', file: path, change: status, operations: [] };
     if (ops.length || /\.(sql|py|rb|[jt]s|cs|xml|ya?ml)$/.test(path)) return { kind: 'migration', file: path, change: status, operations: ops };
   }
-  if (b.endsWith('.sql')) return { kind: 'sql', file: path, change: status, operations: sqlOperations(added.map((l) => l.text).join('\n')) };
+  if (b.endsWith('.sql')) return { kind: 'sql', file: path, change: status, operations: status === 'added' ? sqlOperations(after || '') : (before !== null && after !== null) ? opsDiff(sqlOperations(before), sqlOperations(after)) : sqlOperations(added.map((l) => l.text).join('\n')) };
   const orm = ormKind(after) || ormKind(before);
   if (orm && /\.(py|java|kt|[jt]s|go|cs|rb)$/.test(path) && !/(^|\/)(test|tests|__tests__)\//.test(path)) {
     const names = new Set();

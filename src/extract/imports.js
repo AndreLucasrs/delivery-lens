@@ -168,5 +168,5 @@ export function buildImportGraph({ changed, allFiles, read, maxScan = 6000, maxE
     changed: changedSet.has(id) || changedGoDirs.has(id),
     kind: id.endsWith('/') ? 'go-package' : 'file',
   }));
-  return { nodes, edges: edgeList, allEdges, scanned: toScan.length, truncated: truncated || edgesTruncated };
+  return { nodes, edges: edgeList, allEdges, scanned: toScan.length, truncated: truncated || edgesTruncated, resolve };
 }

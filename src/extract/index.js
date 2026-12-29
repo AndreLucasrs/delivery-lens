@@ -3,8 +3,9 @@ import { basename } from 'node:path';
 import * as G from '../git.js';
 import { parseUnifiedDiff, changedLines } from './diff.js';
 import { manifestFor, isLockfile, diffDeps } from './manifests.js';
-import { detectRoutes, detectDb, detectInfra, detectConfig, isSensitivePath } from './systems.js';
+import { detectRoutes, detectDb, detectInfra, detectConfig, isSensitivePath, isMigrationPath } from './systems.js';
 import { buildImportGraph } from './imports.js';
+import { mountsFromImporter, supportsFileRoutes } from './routes.js';
 import { moduleOf, languageOf, roleOf } from './modules.js';
 import { detectProvider, sanitizeRemote, webLinks, workItemRefs } from '../providers/detect.js';
 import { fetchMetadata } from '../providers/index.js';
@@ -65,13 +66,20 @@ export async function extract(opts) {
   const diffOut = {};
 
   const paths = [...status.keys()].sort();
+
+  // Import graph on head (built first: route prefixes come from importing files)
+  const changedPaths = paths.filter((p) => status.get(p).status !== 'deleted');
+  const allHead = G.listFiles(repo, headRev);
+  const graph = buildImportGraph({ changed: changedPaths, allFiles: allHead, read: (ps) => G.readMany(repo, headRev, ps) });
+  const mountsFor = routeMounts({ repo, graph, baseSha, headRev, changed: changedPaths });
+
   for (const path of paths) {
     const st = status.get(path);
     const ns = stats.get(path) || { additions: 0, deletions: 0, binary: false };
     const fd = diffs.get(path) || null;
     const binary = ns.binary || !!fd?.binary;
     const oldPath = st.oldPath || path;
-    const needsContent = !binary && (manifestFor(path) || /\.(prisma|tf|ya?ml|json|toml|sql)$|Dockerfile|Containerfile|Jenkinsfile|\.env|models?|entit|schema/i.test(path) || /\.(py|java|kt|[jt]s|go|cs|rb)$/.test(path));
+    const needsContent = !binary && (manifestFor(path) || isMigrationPath(path) || /\.(prisma|tf|ya?ml|json|toml|sql)$|Dockerfile|Containerfile|Jenkinsfile|\.env|models?|entit|schema/i.test(path) || /\.(py|java|kt|[jt]s|go|cs|rb)$/.test(path));
     const read = (rev, p) => {
       if (!needsContent) return null;
       const c = G.readAt(repo, rev, p);
@@ -91,7 +99,8 @@ export async function extract(opts) {
       deps.push({ file: path, manifest: basename(path), ecosystem: 'lockfile', change: st.status, lockfile: true, added: [], removed: [], changed: [], source: SRC });
       sys.push('dependencies');
     }
-    for (const r of detectRoutes(path, st.status, added, removed)) { api.push({ ...r, source: SRC }); if (!sys.includes('api')) sys.push('api'); }
+    const mounts = mountsFor(path, oldPath);
+    for (const r of detectRoutes(path, st.status, added, removed, { before, after, oldPath, mountsBefore: mounts.before, mountsAfter: mounts.after })) { api.push({ ...r, source: SRC }); if (!sys.includes('api')) sys.push('api'); }
     const db = !binary && detectDb(path, st.status, before, after, added, removed);
     if (db) { database.push({ ...db, source: SRC }); sys.push('database'); }
     const inf = !binary && detectInfra(path, st.status, before, after);
@@ -135,10 +144,6 @@ export async function extract(opts) {
   }
   const modules = [...modMap.values()].sort((a, b) => (b.additions + b.deletions) - (a.additions + a.deletions) || a.name.localeCompare(b.name));
 
-  // Import graph (on head; deleted files are resolved against base)
-  const changedPaths = files.filter((f) => f.status !== 'deleted').map((f) => f.path);
-  const allHead = G.listFiles(repo, headRev);
-  const graph = buildImportGraph({ changed: changedPaths, allFiles: allHead, read: (ps) => G.readMany(repo, headRev, ps) });
   const moduleEdges = new Map();
   for (const e of graph.allEdges) {
     const a = moduleOf(e.from);
@@ -191,4 +196,31 @@ export async function extract(opts) {
     diffs: diffOut,
     provider: providerMeta ? { ...providerMeta, source: 'provider' } : null,
   };
+}
+
+/**
+ * Router prefixes applied to changed files by the files that import them
+ * (one level: `app.use('/api', router)`, `include_router(r, prefix=...)`).
+ * Importers come from the head import graph; base mounts read the same
+ * importers at the base revision.
+ */
+function routeMounts({ repo, graph, baseSha, headRev, changed }) {
+  const targets = new Set(changed.filter((p) => supportsFileRoutes(p) && !/\.(java|kt|cs|go)$/.test(p)));
+  const importers = [...new Set(graph.allEdges.filter((e) => targets.has(e.to)).map((e) => e.from))].sort();
+  if (!importers.length) return () => ({ before: [], after: [] });
+  const headText = G.readMany(repo, headRev, importers);
+  const baseText = G.readMany(repo, baseSha, importers);
+  const collect = (texts) => {
+    const by = new Map();
+    for (const imp of importers) {
+      for (const m of mountsFromImporter(imp, texts.get(imp), graph.resolve)) {
+        if (!by.has(m.file)) by.set(m.file, []);
+        by.get(m.file).push({ export: m.export, prefix: m.prefix });
+      }
+    }
+    return by;
+  };
+  const after = collect(headText);
+  const before = collect(baseText);
+  return (path, oldPath) => ({ before: before.get(oldPath) || [], after: after.get(path) || [] });
 }
