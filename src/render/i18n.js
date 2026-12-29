@@ -1,66 +1,59 @@
-// UI strings. pt-BR is the default; `--lang en` switches to English.
-const pt = {
-  lang: 'pt-BR',
-  reportTitle: 'Revisão da entrega',
-  provider: 'Provedor', range: 'Intervalo', branch: 'Branch', author: 'Autor', commits: 'Commits', files: 'Arquivos', modules: 'Módulos',
-  additions: 'Adições', deletions: 'Remoções', systems: 'Sistemas', ci: 'CI', workItems: 'Itens de trabalho',
-  openPr: 'Abrir PR/MR', compare: 'Comparar no provedor',
-  extracted: 'extraído', inferred: 'inferido (IA)', factory: 'fábrica', providerSrc: 'provedor',
-  legendExtracted: 'Fato extraído do git, determinístico.', legendInferred: 'Escrito por um agente de IA a partir do diff. Confira antes de confiar.',
-  legendProvider: 'Metadado do PR/MR obtido do provedor.', legendFactory: 'Artefato da fábrica de software (--context).',
-  requestedVsDelivered: 'Pedido × Entregue', requested: 'Pedido', delivered: 'Entregue', gaps: 'Lacunas e desvios',
-  card: 'Card', intake: 'Intake', spec: 'Spec', prDescription: 'Descrição do PR/MR', factsSummary: 'Resumo dos fatos',
-  nothingRequested: 'Sem card, spec ou descrição do PR. Passe --context ou rode com o provedor autenticado.',
-  noNarrative: 'Sem narrative.json. Um agente pode escrever um seguindo schema/narrative.schema.json (veja skill/SKILL.md).',
-  highlights: 'Destaques',
-  changeMap: 'Mapa de mudanças', changeMapHint: 'Área proporcional às linhas alteradas. Cor = status do arquivo.',
-  architecture: 'Arquitetura', architectureHint: 'Módulos afetados e as dependências entre eles (grafo de imports). Mudados em cor; contexto tracejado.',
-  fileGraph: 'Grafo de dependências', noGraph: 'Nenhum import resolvido entre os arquivos alterados (ou linguagem não suportada).',
-  systemsTouched: 'Sistemas tocados', dependencies: 'Dependências', api: 'API (rotas)', database: 'Banco de dados', infra: 'Infra e CI', config: 'Configuração',
-  noSystems: 'Nenhum sistema detectado: só código/documentação.',
-  flows: 'Fluxos', sequence: 'Sequência', flowchart: 'Fluxograma',
-  timeline: 'Linha do tempo da fábrica', round: 'Rodada', gate: 'Gate', reviews: 'Revisões', decision: 'Decisão', build: 'Build',
-  risksTests: 'Riscos e testes', risks: 'Riscos', tests: 'Evidência de testes', notTested: 'Não testado', testFilesChanged: 'arquivos de teste alterados no diff',
-  noRisks: 'Nenhum risco declarado.', noTests: 'Nenhuma evidência declarada.',
-  fileList: 'Arquivos alterados', filter: 'Filtrar arquivos…', showDiff: 'ver diff', diffTruncated: 'diff truncado', diffOmitted: 'diff omitido (arquivo sensível)', binary: 'binário',
-  download: 'baixar .excalidraw', fit: 'ajustar', status: 'Status', file: 'Arquivo', change: 'Mudança', details: 'Detalhes', name: 'Nome', from: 'De', to: 'Para',
-  added: 'adicionado', removed: 'removido', bumped: 'atualizado', modified: 'modificado', deleted: 'removido', renamed: 'renomeado',
-  warnings: 'Avisos da narrativa', generatedBy: 'Gerado por delivery-lens', baseReason: 'base escolhida por', baseExplicit: 'base informada',
-  severity: { high: 'alto', medium: 'médio', low: 'baixo' }, result: { pass: 'passou', fail: 'falhou', skipped: 'pulado', unknown: 'desconhecido' },
-  hidden: 'ocultos', noDepChange: 'sem mudança de dependências', jobs: 'jobs', items: 'itens', keys: 'chaves',
-};
+// UI strings for the report chrome. Tables live in ./locales/<code>.js; en is the
+// reference and the fallback. The narrative written by an agent is never translated.
+import en from './locales/en.js';
+import pt from './locales/pt.js';
+import es from './locales/es.js';
+import de from './locales/de.js';
+import fr from './locales/fr.js';
+import zh from './locales/zh.js';
+import ja from './locales/ja.js';
 
-const en = {
-  ...pt,
-  lang: 'en',
-  reportTitle: 'Delivery review',
-  provider: 'Provider', range: 'Range', author: 'Author', files: 'Files', modules: 'Modules', additions: 'Additions', deletions: 'Deletions', systems: 'Systems', workItems: 'Work items',
-  openPr: 'Open PR/MR', compare: 'Compare on provider',
-  extracted: 'extracted', inferred: 'inferred (AI)', factory: 'factory', providerSrc: 'provider',
-  legendExtracted: 'Fact extracted from git, deterministic.', legendInferred: 'Written by an AI agent from the diff. Verify before trusting.',
-  legendProvider: 'PR/MR metadata from the provider.', legendFactory: 'Software-factory artifact (--context).',
-  requestedVsDelivered: 'Requested vs Delivered', requested: 'Requested', delivered: 'Delivered', gaps: 'Gaps and deviations',
-  prDescription: 'PR/MR description', factsSummary: 'Facts summary',
-  nothingRequested: 'No card, spec or PR description. Pass --context or run with an authenticated provider CLI.',
-  noNarrative: 'No narrative.json. An agent can write one following schema/narrative.schema.json (see skill/SKILL.md).',
-  highlights: 'Highlights',
-  changeMap: 'Change map', changeMapHint: 'Area proportional to changed lines. Colour = file status.',
-  architecture: 'Architecture', architectureHint: 'Affected modules and the dependencies between them (import graph). Changed in colour; context dashed.',
-  fileGraph: 'Dependency graph', noGraph: 'No resolved imports between changed files (or unsupported language).',
-  systemsTouched: 'Systems touched', dependencies: 'Dependencies', api: 'API (routes)', database: 'Database', infra: 'Infra & CI', config: 'Configuration',
-  noSystems: 'No systems detected: code/docs only.',
-  flows: 'Flows', sequence: 'Sequence', flowchart: 'Flowchart',
-  timeline: 'Factory timeline', round: 'Round', reviews: 'Reviews', decision: 'Decision',
-  risksTests: 'Risks and tests', risks: 'Risks', tests: 'Test evidence', notTested: 'Not tested', testFilesChanged: 'test files changed in the diff',
-  noRisks: 'No risks declared.', noTests: 'No evidence declared.',
-  fileList: 'Changed files', filter: 'Filter files…', showDiff: 'show diff', diffTruncated: 'diff truncated', diffOmitted: 'diff omitted (sensitive file)', binary: 'binary',
-  download: 'download .excalidraw', fit: 'fit', file: 'File', change: 'Change', details: 'Details', name: 'Name', from: 'From', to: 'To',
-  added: 'added', removed: 'removed', bumped: 'bumped', modified: 'modified', deleted: 'deleted', renamed: 'renamed',
-  warnings: 'Narrative warnings', generatedBy: 'Generated by delivery-lens', baseReason: 'base chosen by', baseExplicit: 'base given',
-  severity: { high: 'high', medium: 'medium', low: 'low' }, result: { pass: 'pass', fail: 'fail', skipped: 'skipped', unknown: 'unknown' },
-  hidden: 'hidden', noDepChange: 'no dependency change', items: 'items', keys: 'keys',
-};
+export const TABLES = { pt, en, es, de, fr, zh, ja };
+export const LANGS = Object.keys(TABLES);
+export const DEFAULT_LANG = 'pt';
 
-export function strings(lang) {
-  return lang === 'en' ? en : pt;
+/**
+ * Map a user-supplied code (pt, pt-BR, pt_PT, zh-TW, EN-gb…) to a supported one.
+ * @returns {{ lang: string, known: boolean }}
+ */
+export function resolveLang(code) {
+  if (code === undefined || code === null || code === '') return { lang: DEFAULT_LANG, known: true };
+  const primary = String(code).trim().toLowerCase().split(/[-_]/)[0];
+  if (Object.hasOwn(TABLES, primary)) return { lang: primary, known: true };
+  return { lang: 'en', known: false };
+}
+
+/** Raw table for a code (falls back to en). */
+export function strings(code) {
+  return TABLES[resolveLang(code).lang];
+}
+
+/** Replace {name} placeholders. */
+export function fill(str, vars = {}) {
+  return String(str).replace(/\{(\w+)\}/g, (m, k) => (Object.hasOwn(vars, k) ? String(vars[k]) : m));
+}
+
+/**
+ * Table plus locale-aware helpers: T.num(n), T.date(iso), T.fmt(key, vars), T.plural(key, n).
+ * Missing keys fall back to en so a partial table never renders "undefined".
+ */
+export function localize(code) {
+  const { lang } = resolveLang(code);
+  const table = { ...en, ...TABLES[lang] };
+  const locale = table.lang;
+  const nf = new Intl.NumberFormat(locale);
+  const pr = new Intl.PluralRules(locale);
+  const df = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  return {
+    ...table,
+    code: lang,
+    num: (n) => nf.format(Number(n || 0)),
+    date: (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? String(v ?? '') : df.format(d); },
+    fmt: (key, vars) => fill(table[key] ?? key, vars),
+    plural: (key, n) => {
+      const e = table[key];
+      if (!e || typeof e !== 'object') return `${nf.format(n)} ${key}`;
+      return fill(e[pr.select(n)] ?? e.other, { n: nf.format(n) });
+    },
+  };
 }

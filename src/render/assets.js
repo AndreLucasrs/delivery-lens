@@ -8,7 +8,10 @@ export const STYLE = `
   --ctx:#8a8a84;--ctx-bg:#f4f4f1;--neu:#1864ab;--neu-bg:#e3f0ff;--db:#5f3dc4;--db-bg:#ede6ff;--term:#343a40;--term-bg:#e9ecef;
   --edge:#5c5c57;--inf:#8250df;--inf-bg:#f3ecff;--ext:#0a7f5a;--ext-bg:#e0f5ec;--prv:#9a6700;--prv-bg:#fff4d4;--fac:#0b6bcb;--fac-bg:#e2efff;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --cjk:"PingFang SC","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK SC","Noto Sans CJK JP","Noto Sans SC","Noto Sans JP","Microsoft YaHei","Yu Gothic","Meiryo","Source Han Sans SC";
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,var(--cjk),sans-serif;
 }
+:root:lang(ja){--cjk:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP","Yu Gothic","Meiryo","PingFang SC","Noto Sans CJK SC","Microsoft YaHei"}
 @media (prefers-color-scheme:dark){:root{
   --bg:#141413;--surface:#1d1d1b;--surface2:#262624;--text:#ececea;--muted:#a3a39d;--border:#34342f;
   --accent:#58a6ff;--pos:#3fb950;--neg:#f85149;
@@ -18,7 +21,9 @@ export const STYLE = `
 }}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--sans);overflow-wrap:break-word}
+:lang(zh),:lang(ja){line-break:strict;word-break:normal;overflow-wrap:anywhere}
+:lang(zh) h3,:lang(ja) h3,:lang(zh) .eyebrow,:lang(ja) .eyebrow,:lang(zh) th,:lang(ja) th,:lang(zh) .meta dt,:lang(ja) .meta dt{letter-spacing:0}
 main{max-width:1180px;margin:0 auto;padding:16px}
 h1{font-size:clamp(1.35rem,3.2vw,2rem);line-height:1.2;margin:.2em 0 .5em;text-wrap:balance}
 h2{font-size:1.25rem;margin:0 0 .6em;display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
@@ -86,7 +91,7 @@ figure.diagram .hint{padding:6px 12px 0;margin:0}
 .dscroll{overflow:auto;padding:10px;max-height:78vh;-webkit-overflow-scrolling:touch}
 .dscroll svg{display:block;max-width:none;height:auto}
 figure.fit .dscroll svg{width:100%;max-width:100%}
-.dl-svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--text)}
+.dl-svg text{font-family:var(--sans);fill:var(--text)}
 .dl-t1{font-size:13px;font-weight:600}.dl-t2{font-size:11px;fill:var(--muted)!important}
 .dl-node rect,.dl-node ellipse,.dl-node polygon{stroke-width:1.6;fill:var(--neu-bg);stroke:var(--neu)}
 .dl-changed rect,.dl-changed ellipse,.dl-changed polygon{fill:var(--chg-bg);stroke:var(--chg)}

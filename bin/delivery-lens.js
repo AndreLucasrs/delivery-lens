@@ -7,6 +7,7 @@ import { extract } from '../src/extract/index.js';
 import { render, NarrativeError } from '../src/render/index.js';
 import { validateNarrative } from '../src/narrative.js';
 import { VERSION } from '../src/version.js';
+import { LANGS, resolveLang } from '../src/render/i18n.js';
 
 const HELP = `delivery-lens ${VERSION} — visual review of what was delivered between two git revisions
 
@@ -14,11 +15,13 @@ Usage:
   delivery-lens extract  [--repo <path>] [--base <rev>] [--head <rev>] [--worktree]
                          [--provider auto|github|gitlab|azure|bitbucket|gitea|none] [--out extraction.json]
   delivery-lens render   --extraction <extraction.json> [--narrative <narrative.json>]
-                         [--context <factory-job-dir>] [--out-dir <dir>] [--lang pt|en]
+                         [--context <factory-job-dir>] [--out-dir <dir>] [--lang <code>]
   delivery-lens run      extract + render in one go (accepts the options of both; --out-dir default ./delivery-lens-out)
   delivery-lens validate <narrative.json> [--extraction <extraction.json>]
 
-Defaults: --repo .  --head HEAD  --base merge-base(head, remote default branch)
+Defaults: --repo .  --head HEAD  --base merge-base(head, remote default branch)  --lang pt
+--lang: ${LANGS.join(' | ')} (region variants like pt-PT, en-GB, zh-TW map to the base language;
+        unknown codes fall back to en). Only the report chrome is translated; the narrative is shown as written.
 Exit codes: 0 ok, 1 usage/runtime error, 2 invalid narrative.`;
 
 const options = {
@@ -58,7 +61,9 @@ async function main(argv) {
     return ex;
   };
   const doRender = (extraction, outDir) => {
-    const r = render({ extraction, narrative: o.narrative, context: o.context, outDir, lang: o.lang });
+    const L = resolveLang(o.lang);
+    if (!L.known) console.error(`warning: unknown --lang "${o.lang}"; using en (supported: ${LANGS.join(', ')})`);
+    const r = render({ extraction, narrative: o.narrative, context: o.context, outDir, lang: L.lang });
     for (const w of r.warnings) console.error(`warning: ${w}`);
     console.log(r.reportPath);
     for (const d of r.diagrams) console.log(d);

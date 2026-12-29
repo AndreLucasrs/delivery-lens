@@ -37,6 +37,7 @@ You (the agent) write only `narrative.json`. The tool extracts facts and renders
    delivery-lens render --extraction <out>/extraction.json --narrative <out>/narrative.json \
      [--context <factory-job-dir>] --out-dir <out> [--lang en]
    ```
+   `--lang` (pt, en, es, de, fr, zh, ja; default pt) only translates the report chrome. Write the narrative in the language the reader wants and pass the matching `--lang`.
    Fix every validation error (exit code 2) and re-run. Treat warnings about cited files as hints to fix.
 
 5. **Report** the path to `<out>/report.html` and the `.excalidraw` files. Do not paste their contents.

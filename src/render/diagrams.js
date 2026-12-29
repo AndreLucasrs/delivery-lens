@@ -2,6 +2,10 @@
 // renderer (report.html) and the Excalidraw exporter consume the same scene, so
 // the two outputs always show the same diagram.
 import { layered, textWidth, truncate } from './layout.js';
+import { localize } from './i18n.js';
+
+// Diagram chrome defaults to English when no localized table is passed.
+const EN = localize('en');
 
 /**
  * @typedef {{ id: string, shape: 'rect'|'ellipse'|'diamond'|'io', x: number, y: number, w: number, h: number, lines: string[], tone: string, title?: string }} Shape
@@ -67,17 +71,17 @@ export function focusedGrouping(ex) {
 }
 
 /** Module-level architecture diagram from the import graph. */
-export function architectureScene(ex, { maxNodes = 24 } = {}) {
+export function architectureScene(ex, { maxNodes = 24, T = EN } = {}) {
   const focus = focusedGrouping(ex);
   if (focus) {
     ex = { ...ex, modules: focus.modules, importGraph: { modules: focus.all.map((name) => ({ name })), moduleEdges: focus.moduleEdges } };
   }
-  const scene = architectureSceneInner(ex, { maxNodes });
-  if (focus) { scene.title = `Architecture — ${focus.prefix || 'repo'}/ (zoomed in)`; }
+  const scene = architectureSceneInner(ex, { maxNodes, T });
+  if (focus) { scene.title = T.fmt('diagArchitectureZoomed', { prefix: focus.prefix || 'repo' }); }
   return scene;
 }
 
-function architectureSceneInner(ex, { maxNodes }) {
+function architectureSceneInner(ex, { maxNodes, T }) {
   const ig = ex.importGraph || { modules: [], moduleEdges: [] };
   const modStats = new Map((ex.modules || []).map((m) => [m.name, m]));
   const degree = new Map();
@@ -94,20 +98,20 @@ function architectureSceneInner(ex, { maxNodes }) {
   const hidden = all.size - keep.size;
   const nodes = [...keep].sort().map((name) => {
     const m = modStats.get(name);
-    const lines = [truncate(name, 30), m ? `${m.files} file${m.files === 1 ? '' : 's'} · ${fmtDelta(m.additions, m.deletions)}` : 'context (unchanged)'];
+    const lines = [truncate(name, 30), m ? `${T.plural('nFiles', m.files)} · ${fmtDelta(m.additions, m.deletions)}` : T.diagContext];
     if (m?.systems?.length) lines.push(m.systems.join(' · '));
     return { id: name, lines, tone: m ? toneForStatuses(m.statuses) : 'context', ...boxSize(lines, { min: 130 }) };
   });
   const edges = ig.moduleEdges.filter((e) => keep.has(e.from) && keep.has(e.to));
   return graphScene({
-    id: 'architecture', title: 'Architecture — affected modules', kind: 'architecture', source: 'extracted', nodes, edges,
-    edgeLabel: (e) => (e.count > 1 ? `${e.count} imports` : null), direction: 'LR',
-    note: hidden > 0 ? `${hidden} lower-impact module(s) hidden` : null,
+    id: 'architecture', title: T.diagArchitecture, kind: 'architecture', source: 'extracted', nodes, edges,
+    edgeLabel: (e) => (e.count > 1 ? T.plural('nImports', e.count) : null), direction: 'LR',
+    note: hidden > 0 ? T.plural('modulesHidden', hidden) : null,
   });
 }
 
 /** File-level dependency graph: changed files + direct neighbours. */
-export function fileGraphScene(ex, { maxNodes = 36 } = {}) {
+export function fileGraphScene(ex, { maxNodes = 36, T = EN } = {}) {
   const ig = ex.importGraph || { nodes: [], edges: [] };
   if (!ig.nodes.length) return null;
   const fileStatus = new Map((ex.files || []).map((f) => [f.path, f]));
@@ -121,14 +125,14 @@ export function fileGraphScene(ex, { maxNodes = 36 } = {}) {
     const dir = parts.slice(0, -1).join('/') || '.';
     const f = fileStatus.get(n.id);
     const lines = [truncate(name, 32), truncate(dir, 36)];
-    if (f) lines.push(`${f.status} · ${fmtDelta(f.additions, f.deletions)}`);
+    if (f) lines.push(`${T[f.status] || f.status} · ${fmtDelta(f.additions, f.deletions)}`);
     const tone = !n.changed ? 'context' : f?.status === 'added' ? 'added' : 'changed';
     return { id: n.id, lines, tone, title: n.id, ...boxSize(lines, { min: 120, max: 240 }) };
   });
   const edges = ig.edges.filter((e) => keep.has(e.from) && keep.has(e.to));
   return graphScene({
-    id: 'file-graph', title: 'Dependency graph — changed files and direct neighbours', kind: 'dependency-graph', source: 'extracted', nodes, edges, direction: 'LR',
-    note: ig.nodes.length > nodes.length ? `${ig.nodes.length - nodes.length} node(s) hidden` : (ig.truncated ? 'large repo: only imports from changed files were scanned' : null),
+    id: 'file-graph', title: T.diagFileGraph, kind: 'dependency-graph', source: 'extracted', nodes, edges, direction: 'LR',
+    note: ig.nodes.length > nodes.length ? T.plural('nodesHidden', ig.nodes.length - nodes.length) : (ig.truncated ? T.largeRepo : null),
   });
 }
 
@@ -154,7 +158,8 @@ export function sequenceScene(flow) {
   const margin = 24;
   const headH = 44;
   const stepH = 46;
-  const cols = flow.participants.map((p) => ({ p, w: Math.max(110, Math.min(220, textWidth(p.label, 13) + 30)) }));
+  // Actors are ellipses, whose usable width is ~75% of the box: give them extra room.
+  const cols = flow.participants.map((p) => ({ p, w: Math.max(110, Math.min(p.kind === 'actor' ? 260 : 220, textWidth(truncate(p.label, 28), 13) + (p.kind === 'actor' ? 56 : 30))) }));
   // column spacing must fit the longest message between adjacent columns
   const idx = new Map(flow.participants.map((p, i) => [p.id, i]));
   const gaps = new Array(Math.max(0, cols.length - 1)).fill(150);
@@ -214,18 +219,18 @@ export function flowchartScene(fc) {
 }
 
 /** Factory timeline as a left-to-right chain of stages. */
-export function timelineScene(ctx) {
+export function timelineScene(ctx, T = EN) {
   if (!ctx) return null;
   const stages = [];
-  if (ctx.intake) stages.push({ id: 'intake', lines: ['intake'], tone: 'neutral' });
-  if (ctx.spec) stages.push({ id: 'spec', lines: ['spec'], tone: 'neutral' });
+  if (ctx.intake) stages.push({ id: 'intake', lines: [T.intake], tone: 'neutral' });
+  if (ctx.spec) stages.push({ id: 'spec', lines: [T.spec], tone: 'neutral' });
   for (const r of ctx.rounds) {
     const verdicts = r.reviews.map((v) => `${v.name}: ${v.verdict}`);
-    stages.push({ id: `round-${r.n}`, lines: [`round ${r.n}`, `gate: ${r.gateResult}`, ...verdicts.slice(0, 3)], tone: r.gateResult === 'pass' ? 'added' : r.gateResult === 'fail' ? 'deleted' : 'context' });
+    stages.push({ id: `round-${r.n}`, lines: [T.fmt('roundN', { n: r.n }), `${T.gate}: ${T.result[r.gateResult] || r.gateResult}`, ...verdicts.slice(0, 3)], tone: r.gateResult === 'pass' ? 'added' : r.gateResult === 'fail' ? 'deleted' : 'context' });
   }
-  if (ctx.decision) stages.push({ id: 'decision', lines: ['decision'], tone: 'terminal' });
+  if (ctx.decision) stages.push({ id: 'decision', lines: [T.decision], tone: 'terminal' });
   if (!stages.length) return null;
   const nodes = stages.map((s) => ({ ...s, ...boxSize(s.lines, { min: 100, max: 220 }) }));
   const edges = nodes.slice(1).map((n, i) => ({ from: nodes[i].id, to: n.id }));
-  return graphScene({ id: 'timeline', title: 'Factory timeline', kind: 'timeline', source: 'extracted', nodes, edges, direction: 'LR' });
+  return graphScene({ id: 'timeline', title: T.timeline, kind: 'timeline', source: 'extracted', nodes, edges, direction: 'LR' });
 }

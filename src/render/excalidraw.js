@@ -3,6 +3,8 @@
 // arrows whose start/endBinding point at the shapes, and each shape lists the
 // arrow in its boundElements (both sides of the binding, as Excalidraw expects).
 
+import { isWide } from './layout.js';
+
 const PALETTE = {
   changed: { stroke: '#e8590c', bg: '#ffec99' },
   added: { stroke: '#2f9e44', bg: '#b2f2bb' },
@@ -25,7 +27,8 @@ function hash(s) {
   return (h >>> 0) % 2147483647 || 1;
 }
 
-const textW = (t, size) => Math.ceil([...String(t)].reduce((w, ch) => w + (/[ilj.,:;'|!]/.test(ch) ? 0.3 : /[A-Z0-9MW]/.test(ch) ? 0.68 : 0.56), 0) * size);
+// CJK characters count as ~1em so labels in Chinese/Japanese stay inside their boxes.
+const textW = (t, size) => Math.ceil([...String(t)].reduce((w, ch) => w + (isWide(ch) ? 1 : /[ilj.,:;'|!]/.test(ch) ? 0.3 : /[A-Z0-9MW]/.test(ch) ? 0.68 : 0.56), 0) * size);
 
 function base(id, type, x, y, w, h, extra = {}) {
   return {
@@ -57,7 +60,7 @@ export function sceneToExcalidraw(scene) {
   const shapeType = { rect: 'rectangle', io: 'rectangle', ellipse: 'ellipse', diamond: 'diamond' };
 
   // Title
-  els.push(textEl(`${scene.id}:title`, `${scene.title}  [${scene.source}]`, 0, -28, { size: 20, align: 'left' }));
+  els.push(textEl(`${scene.id}:title`, `${scene.title}  [${scene.sourceLabel || scene.source}]`, 0, -28, { size: 20, align: 'left' }));
 
   for (const l of scene.lines) {
     const [x0, y0] = l.points[0];

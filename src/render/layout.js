@@ -209,14 +209,30 @@ function route(a, b, dir, gapLayer, margin) {
   return [s2, [side, s2[1]], [side, t2[1]], t2];
 }
 
+// East Asian wide characters (CJK ideographs, kana, hangul, full-width forms)
+// render at about 1em; everything else uses Latin estimates.
+const WIDE = /[\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA960-\uA97F\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]|[\u{20000}-\u{3FFFD}]/u;
+export const isWide = (ch) => WIDE.test(ch);
+
+/** Approximate width of one character in em, for a sans-serif font. */
+export function charEm(ch) {
+  if (WIDE.test(ch)) return 1;
+  return /[ilj.,:;'|!]/.test(ch) ? 0.3 : /[MW@%]/.test(ch) ? 0.9 : /[A-Z0-9]/.test(ch) ? 0.66 : 0.56;
+}
+
 /** Approximate rendered text width (px) for a sans-serif font. */
 export function textWidth(text, size = 13) {
   let w = 0;
-  for (const ch of String(text)) w += /[ilj.,:;'|!]/.test(ch) ? 0.3 : /[MW@%]/.test(ch) ? 0.9 : /[A-Z0-9]/.test(ch) ? 0.66 : 0.56;
+  for (const ch of String(text)) w += charEm(ch);
   return Math.ceil(w * size);
 }
 
+/** Truncate to `max` columns; a wide (CJK) character takes two columns. */
 export function truncate(text, max) {
-  const s = String(text);
-  return s.length <= max ? s : s.slice(0, max - 1) + '…';
+  const chars = [...String(text)];
+  const cols = (c) => (WIDE.test(c) ? 2 : 1);
+  if (chars.reduce((n, c) => n + cols(c), 0) <= max) return chars.join('');
+  let out = ''; let used = 0;
+  for (const c of chars) { if (used + cols(c) > max - 1) break; out += c; used += cols(c); }
+  return out + '…';
 }

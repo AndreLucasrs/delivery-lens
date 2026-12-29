@@ -41,7 +41,7 @@ Comandos:
 
 ```
 delivery-lens extract  [--repo .] [--base <rev>] [--head HEAD] [--worktree] [--provider auto|github|gitlab|azure|bitbucket|gitea|none] [--out extraction.json]
-delivery-lens render   --extraction <file> [--narrative <file>] [--context <dir>] [--out-dir <dir>] [--lang pt|en]
+delivery-lens render   --extraction <file> [--narrative <file>] [--context <dir>] [--out-dir <dir>] [--lang <código>]
 delivery-lens run      extract + render (mesmas opções)
 delivery-lens validate <narrative.json> [--extraction <file>]
 ```
@@ -49,6 +49,26 @@ delivery-lens validate <narrative.json> [--extraction <file>]
 Sem `--base`, usa o merge-base de `--head` com o branch padrão do remote (`origin/HEAD`, depois `origin/main`, `origin/master`…). Se o head for o próprio branch padrão, usa `head~1`. `--worktree` inclui mudanças não commitadas e arquivos não rastreados.
 
 Códigos de saída: 0 ok, 1 erro de uso ou execução, 2 narrativa inválida.
+
+### Idioma (`--lang`)
+
+O relatório e os diagramas saem no idioma de `--lang` (padrão `pt`):
+
+| Código | Idioma |
+|---|---|
+| `pt` | português (Brasil), `<html lang="pt-BR">` |
+| `en` | inglês |
+| `es` | espanhol |
+| `de` | alemão |
+| `fr` | francês |
+| `zh` | chinês simplificado, `<html lang="zh-CN">` |
+| `ja` | japonês |
+
+Variantes regionais caem no idioma base (`pt-PT` → `pt`, `en-GB` → `en`, `zh-TW` → `zh`). Código desconhecido vira `en`, com um aviso no stderr. Números e datas usam `Intl` com o locale escolhido.
+
+Só o texto da interface é traduzido (títulos, rótulos, legendas, avisos, títulos dos diagramas). O que o agente escreveu em `narrative.json` aparece como está, em qualquer idioma. O CSS inclui fontes CJK do sistema (PingFang SC, Hiragino Sans, Noto Sans CJK, Microsoft YaHei, Yu Gothic), e a largura das caixas no SVG e no `.excalidraw` conta caracteres CJK como ~1em.
+
+As tabelas ficam em [`src/render/locales/`](src/render/locales); `en.js` é a referência. `test/i18n.test.js` falha se algum idioma tiver chave a mais, a menos ou placeholder (`{n}`) diferente.
 
 ## As duas camadas
 
@@ -152,6 +172,7 @@ src/providers/              detecção pelo remote + metadados opcionais
 src/narrative.js            validador (subconjunto de JSON Schema + checagens semânticas)
 src/context.js              leitura do job da fábrica
 src/render/                 layout, cenas, SVG, Excalidraw, HTML
+src/render/locales/         textos da interface por idioma (pt, en, es, de, fr, zh, ja)
 schema/narrative.schema.json
 skill/SKILL.md
 examples/                   narrativa e job da fábrica de exemplo

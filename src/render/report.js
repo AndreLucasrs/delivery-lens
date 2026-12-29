@@ -4,28 +4,30 @@ import { esc, markdown, safeHref } from './html-util.js';
 import { sceneToSvg } from './svg.js';
 import { sceneToExcalidraw } from './excalidraw.js';
 import { focusedGrouping, architectureScene, fileGraphScene, sequenceScene, flowchartScene, timelineScene } from './diagrams.js';
-import { strings } from './i18n.js';
+import { localize } from './i18n.js';
 import { STYLE, SCRIPT } from './assets.js';
 
 const short = (sha) => (sha && /^[0-9a-f]{40}$/.test(sha) ? sha.slice(0, 8) : sha || '?');
-const num = (n) => Number(n || 0).toLocaleString('en-US');
 
 /**
  * @param {{ extraction: any, narrative?: any, context?: any, warnings?: string[], lang?: string }} input
  * @returns {{ html: string, diagrams: { id: string, title: string, source: string, excalidraw: object }[] }}
  */
 export function renderReport({ extraction: ex, narrative = null, context = null, warnings = [], lang = 'pt' }) {
-  const T = strings(lang);
+  const T = localize(lang);
+  const num = T.num;
   const scenes = [];
-  const arch = architectureScene(ex);
+  const arch = architectureScene(ex, { T });
   scenes.push(arch);
-  const fg = fileGraphScene(ex);
+  const fg = fileGraphScene(ex, { T });
   if (fg) scenes.push(fg);
   const seqs = (narrative?.flows || []).map(sequenceScene);
   const fcs = (narrative?.flowcharts || []).map(flowchartScene);
-  const tl = timelineScene(context);
+  const tl = timelineScene(context, T);
   scenes.push(...seqs, ...fcs);
   if (tl) scenes.push(tl);
+  const srcLabel = { extracted: T.extracted, inferred: T.inferred, provider: T.providerSrc, factory: T.factory };
+  for (const s of scenes) s.sourceLabel = srcLabel[s.source] || s.source;
   const diagrams = scenes.map((s) => ({ id: s.id, title: s.title, source: s.source, excalidraw: sceneToExcalidraw(s) }));
   const exById = new Map(diagrams.map((d) => [d.id, d.excalidraw]));
 
@@ -60,7 +62,7 @@ ${hint ? `<p class="hint">${esc(hint)}</p>` : ''}${scene.note ? `<p class="hint"
   const workItems = [...(pr?.workItems || []).map((w) => w.title ? `${w.id} ${w.title}` : w.id), ...(job?.card ? [typeof job.card === 'string' ? job.card : (job.card.id || job.card.title || '')] : [])].filter(Boolean);
   const meta = [
     [T.provider, `${esc(ex.repo?.provider || 'unknown')}${ex.repo?.host ? ` · ${esc(ex.repo.host)}` : ''}`],
-    [T.range, `<code>${esc(ex.range?.baseRef && !/^[0-9a-f]{40}$/.test(ex.range.baseRef) ? ex.range.baseRef : short(ex.range?.base))}</code> … <code>${esc(ex.range?.worktree ? 'worktree' : (ex.range?.headRef && ex.range.headRef !== 'HEAD' ? ex.range.headRef : short(ex.range?.head)))}</code> <span class="muted">(${esc(short(ex.range?.base))}..${esc(short(ex.range?.head))}; ${esc(ex.range?.baseReason === 'explicit' ? T.baseExplicit : `${T.baseReason} ${ex.range?.baseReason || ''}`)})</span>`],
+    [T.range, `<code>${esc(ex.range?.baseRef && !/^[0-9a-f]{40}$/.test(ex.range.baseRef) ? ex.range.baseRef : short(ex.range?.base))}</code> … <code>${esc(ex.range?.worktree ? 'worktree' : (ex.range?.headRef && ex.range.headRef !== 'HEAD' ? ex.range.headRef : short(ex.range?.head)))}</code> <span class="muted">(${esc(short(ex.range?.base))}..${esc(short(ex.range?.head))}; ${esc(ex.range?.baseReason === 'explicit' ? T.baseExplicit : T.fmt('baseReason', { reason: ex.range?.baseReason || '' }))})</span>`],
     ex.repo?.branch ? [T.branch, `<code>${esc(ex.repo.branch)}</code>`] : null,
     author ? [T.author, esc(author)] : null,
     pr?.ci ? [T.ci, `<span class="ci ci-${esc(pr.ci.overall)}">${esc(pr.ci.overall)}</span> <span class="muted">${esc(Object.entries(pr.ci.counts).map(([k, v]) => `${v} ${k}`).join(', '))}</span> ${badge('provider')}`] : null,
@@ -69,7 +71,7 @@ ${hint ? `<p class="hint">${esc(hint)}</p>` : ''}${scene.note ? `<p class="hint"
   sections.push(`<header class="hero">
 <div class="eyebrow">${esc(T.reportTitle)} · ${esc(ex.repo?.name || '')}</div>
 <h1>${esc(title)}</h1>
-<dl class="meta">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
+<dl class="meta">${meta.map(([k, v]) => `<div><dt>${esc(T.jobField[k] || k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
 ${links.length ? `<p class="links">${links.join(' · ')}</p>` : ''}
 <div class="kpis">${kpi(T.files, num(ex.stats?.files))}${kpi(T.additions, `+${num(ex.stats?.additions)}`, 'pos')}${kpi(T.deletions, `−${num(ex.stats?.deletions)}`, 'neg')}${kpi(T.modules, num(ex.modules?.length))}${kpi(T.commits, num(ex.commits?.length))}${kpi(T.systems, num(sysCount))}</div>
 </header>`);
@@ -123,12 +125,12 @@ ${(ex.modules || []).map((m) => `<tr><td><code>${esc(m.name)}</code></td><td>${m
 
   /* ---------- factory timeline ---------- */
   if (context) {
-    const rounds = context.rounds.map((r) => `<details class="round"><summary><strong>${esc(T.round)} ${r.n}</strong> <span class="gate gate-${esc(r.gateResult)}">${esc(T.gate)}: ${esc(r.gateResult)}</span> ${r.reviews.map((v) => `<span class="verdict v-${esc(v.verdict)}">${esc(v.name)}: ${esc(v.verdict)}</span>`).join(' ')}</summary>
+    const rounds = context.rounds.map((r) => `<details class="round"><summary><strong>${esc(T.fmt('roundN', { n: r.n }))}</strong> <span class="gate gate-${esc(r.gateResult)}">${esc(T.gate)}: ${esc(T.result[r.gateResult] || r.gateResult)}</span> ${r.reviews.map((v) => `<span class="verdict v-${esc(v.verdict)}">${esc(v.name)}: ${esc(v.verdict)}</span>`).join(' ')}</summary>
 ${r.build ? `<h4>${esc(T.build)}</h4><div class="md">${markdown(r.build)}</div>` : ''}
 ${r.gate !== null ? `<h4>${esc(T.gate)}</h4><pre class="log">${esc(r.gate.slice(0, 20000))}</pre>` : ''}
 ${r.reviews.map((v) => `<h4>${esc(v.name)} <span class="verdict v-${esc(v.verdict)}">${esc(v.verdict)}</span></h4><div class="md">${markdown(v.text || '')}</div>`).join('')}
 </details>`).join('');
-    const jobMeta = job ? `<dl class="meta small">${['id', 'type', 'status', 'base', 'head', 'rounds'].filter((k) => job[k] !== undefined).map((k) => `<div><dt>${esc(k)}</dt><dd><code>${esc(typeof job[k] === 'object' ? JSON.stringify(job[k]) : job[k])}</code></dd></div>`).join('')}</dl>` : '';
+    const jobMeta = job ? `<dl class="meta small">${['id', 'type', 'status', 'base', 'head', 'rounds'].filter((k) => job[k] !== undefined).map((k) => `<div><dt>${esc(T.jobField[k] || k)}</dt><dd><code>${esc(typeof job[k] === 'object' ? JSON.stringify(job[k]) : job[k])}</code></dd></div>`).join('')}</dl>` : '';
     sections.push(`<section id="timeline"><h2>${esc(T.timeline)} ${badge('factory')}</h2>${jobMeta}${tl ? diagramCard(tl) : ''}${rounds}${context.decision ? `<div class="block"><h4>${esc(T.decision)}</h4><div class="md">${markdown(context.decision)}</div></div>` : ''}</section>`);
   }
 
@@ -138,9 +140,9 @@ ${r.reviews.map((v) => `<h4>${esc(v.name)} <span class="verdict v-${esc(v.verdic
     ? `<ul class="risks">${[...narrative.risks].sort((a, b) => sevRank(b.severity) - sevRank(a.severity)).map((r) => `<li class="risk sev-${esc(r.severity)}"><span class="sev">${esc(T.severity[r.severity] || r.severity)}</span><div><strong>${esc(r.title)}</strong>${r.detail ? `<p>${esc(r.detail)}</p>` : ''}${r.mitigation ? `<p class="muted">↳ ${esc(r.mitigation)}</p>` : ''}${fileRefs(r.files)}</div></li>`).join('')}</ul>`
     : `<p class="empty">${esc(T.noRisks)}</p>`;
   const ev = narrative?.tests?.evidence || [];
-  const tests = `${narrative?.tests?.summary ? `<p>${esc(narrative.tests.summary)}</p>` : ''}${ev.length ? `<div class="scroll"><table><thead><tr><th>${esc(T.status)}</th><th>kind</th><th>${esc(T.details)}</th></tr></thead><tbody>${ev.map((e) => `<tr><td><span class="res res-${esc(e.result)}">${esc(T.result[e.result] || e.result)}</span></td><td>${esc(e.kind)}</td><td>${esc(e.description)}${e.command ? `<br><code>${esc(e.command)}</code>` : ''}${fileRefs(e.files)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="empty">${esc(T.noTests)}</p>`}${narrative?.tests?.notTested?.length ? `<h4>${esc(T.notTested)}</h4><ul>${narrative.tests.notTested.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
+  const tests = `${narrative?.tests?.summary ? `<p>${esc(narrative.tests.summary)}</p>` : ''}${ev.length ? `<div class="scroll"><table><thead><tr><th>${esc(T.status)}</th><th>${esc(T.kind)}</th><th>${esc(T.details)}</th></tr></thead><tbody>${ev.map((e) => `<tr><td><span class="res res-${esc(e.result)}">${esc(T.result[e.result] || e.result)}</span></td><td>${esc(e.kind)}</td><td>${esc(e.description)}${e.command ? `<br><code>${esc(e.command)}</code>` : ''}${fileRefs(e.files)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="empty">${esc(T.noTests)}</p>`}${narrative?.tests?.notTested?.length ? `<h4>${esc(T.notTested)}</h4><ul>${narrative.tests.notTested.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
   sections.push(`<section id="risks"><h2>${esc(T.risksTests)}</h2><div class="two"><div class="col"><h3>${esc(T.risks)} ${badge('inferred')}</h3>${risks}</div><div class="col"><h3>${esc(T.tests)} ${badge('inferred')}</h3>${tests}
-<p class="facts">${badge('extracted')} ${testFiles.length} ${esc(T.testFilesChanged)}${testFiles.length ? `: ${testFiles.slice(0, 12).map((f) => `<code>${esc(f.path)}</code>`).join(', ')}${testFiles.length > 12 ? '…' : ''}` : ''}</p>
+<p class="facts">${badge('extracted')} ${esc(T.plural('nTestFiles', testFiles.length))}${testFiles.length ? `: ${testFiles.slice(0, 12).map((f) => `<code>${esc(f.path)}</code>`).join(', ')}${testFiles.length > 12 ? '…' : ''}` : ''}</p>
 ${pr?.ci ? `<p class="facts">${badge('provider')} CI: <span class="ci ci-${esc(pr.ci.overall)}">${esc(pr.ci.overall)}</span></p>` : ''}</div></div></section>`);
 
   /* ---------- files ---------- */
@@ -159,7 +161,7 @@ ${pr?.ci ? `<p class="facts">${badge('provider')} CI: <span class="ci ci-${esc(p
   const allWarnings = [...warnings];
   sections.push(`<footer><div class="legend2">${badge('extracted')} ${esc(T.legendExtracted)}<br>${badge('inferred')} ${esc(T.legendInferred)}<br>${badge('provider')} ${esc(T.legendProvider)}<br>${badge('factory')} ${esc(T.legendFactory)}</div>
 ${allWarnings.length ? `<details class="warnings"><summary>${esc(T.warnings)} (${allWarnings.length})</summary><ul>${allWarnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
-${narrative?.agent ? `<p class="muted">narrative: ${esc(narrative.agent.name)}${narrative.agent.model ? ` (${esc(narrative.agent.model)})` : ''}${narrative.generatedAt ? ` · ${esc(narrative.generatedAt)}` : ''}</p>` : ''}
+${narrative?.agent ? `<p class="muted">${esc(T.narrative)}: ${esc(narrative.agent.name)}${narrative.agent.model ? ` (${esc(narrative.agent.model)})` : ''}${narrative.generatedAt ? ` · <time datetime="${esc(narrative.generatedAt)}">${esc(T.date(narrative.generatedAt))}</time>` : ''}</p>` : ''}
 <p class="muted">${esc(T.generatedBy)} ${esc(ex.tool?.version || '')}</p></footer>`);
 
   const html = `<!doctype html>
@@ -201,19 +203,20 @@ function bar(a, d, max) {
 
 function factsSentence(ex, T) {
   const s = ex.systems || {};
+  const num = T.num;
   const parts = [];
-  parts.push(`<strong>${num(ex.stats?.files)}</strong> ${esc(T.files.toLowerCase())} · <strong>${num(ex.modules?.length)}</strong> ${esc(T.modules.toLowerCase())} · <span class="pos">+${num(ex.stats?.additions)}</span> <span class="neg">−${num(ex.stats?.deletions)}</span>`);
+  parts.push(`<strong>${esc(T.plural('nFiles', ex.stats?.files || 0))}</strong> · <strong>${esc(T.plural('nModules', ex.modules?.length || 0))}</strong> · <span class="pos">+${num(ex.stats?.additions)}</span> <span class="neg">−${num(ex.stats?.deletions)}</span>`);
   const bs = ex.stats?.byStatus || {};
-  parts.push(Object.entries(bs).map(([k, v]) => `${v} ${esc(T[k] || k)}`).join(', '));
+  parts.push(Object.entries(bs).map(([k, v]) => `${num(v)} ${esc(T[k] || k)}`).join(', '));
   const depN = (s.dependencies || []).reduce((n, d) => n + d.added.length + d.removed.length + d.changed.length, 0);
   const bits = [];
-  if (depN) bits.push(`${depN} dep. (${(s.dependencies || []).filter((d) => !d.lockfile).map((d) => esc(d.manifest)).join(', ')})`);
-  if (s.api?.length) bits.push(`${s.api.length} ${esc(T.api.toLowerCase())}`);
-  if (s.database?.length) bits.push(`${s.database.length} ${esc(T.database.toLowerCase())}`);
-  if (s.infra?.length) bits.push(`${s.infra.length} ${esc(T.infra.toLowerCase())}`);
-  if (s.config?.length) bits.push(`${s.config.length} ${esc(T.config.toLowerCase())}`);
+  if (depN) bits.push(`${esc(T.plural('nDeps', depN))} (${(s.dependencies || []).filter((d) => !d.lockfile).map((d) => esc(d.manifest)).join(', ')})`);
+  if (s.api?.length) bits.push(esc(T.plural('nRoutes', s.api.length)));
+  if (s.database?.length) bits.push(esc(T.plural('nDb', s.database.length)));
+  if (s.infra?.length) bits.push(esc(T.plural('nInfra', s.infra.length)));
+  if (s.config?.length) bits.push(esc(T.plural('nConfig', s.config.length)));
   if (bits.length) parts.push(bits.join(' · '));
-  if (ex.commits?.length) parts.push(`${ex.commits.length} commit(s): ${ex.commits.slice(0, 5).map((c) => `<code>${esc(c.sha)}</code> ${esc(c.subject)}`).join('; ')}${ex.commits.length > 5 ? '…' : ''}`);
+  if (ex.commits?.length) parts.push(`${esc(T.plural('nCommits', ex.commits.length))}: ${ex.commits.slice(0, 5).map((c) => `<code>${esc(c.sha)}</code> ${esc(c.subject)}`).join('; ')}${ex.commits.length > 5 ? '…' : ''}`);
   return parts.filter(Boolean).join('<br>');
 }
 
@@ -234,16 +237,16 @@ function systemsHtml(ex, T) {
     out.push(`<h3>${esc(T.dependencies)}</h3>${table([T.file, T.change, T.name, T.from, T.to], rows)}`);
   }
   if (s.api?.length) {
-    out.push(`<h3>${esc(T.api)}</h3>${table([T.change, 'method', 'path', 'framework', T.file], s.api.map((r) => `<tr><td><span class="tag tag-${r.change === 'added' ? 'add' : r.change === 'removed' ? 'del' : 'mod'}">${esc(T[r.change] || r.change)}</span></td><td><span class="method m-${esc(r.method.toLowerCase())}">${esc(r.method)}</span></td><td><code>${esc(r.path)}</code></td><td class="muted">${esc(r.framework)}</td><td><code>${esc(r.file)}${r.line ? `:${r.line}` : ''}</code></td></tr>`))}`);
+    out.push(`<h3>${esc(T.api)}</h3>${table([T.change, T.method, T.path, T.framework, T.file], s.api.map((r) => `<tr><td><span class="tag tag-${r.change === 'added' ? 'add' : r.change === 'removed' ? 'del' : 'mod'}">${esc(T[r.change] || r.change)}</span></td><td><span class="method m-${esc(r.method.toLowerCase())}">${esc(r.method)}</span></td><td><code>${esc(r.path)}</code></td><td class="muted">${esc(r.framework)}</td><td><code>${esc(r.file)}${r.line ? `:${r.line}` : ''}</code></td></tr>`))}`);
   }
   if (s.database?.length) {
-    out.push(`<h3>${esc(T.database)}</h3>${table([T.file, 'kind', T.change, 'operations'], s.database.map((d) => `<tr><td><code>${esc(d.file)}</code></td><td>${esc(d.kind)}${d.orm ? ` <span class="muted">${esc(d.orm)}</span>` : ''}</td><td>${esc(T[d.change] || d.change)}</td><td>${d.operations.length ? `<ul class="ops">${d.operations.slice(0, 30).map((o) => `<li><span class="op">${esc(o.op)}</span> <code>${esc(o.target)}</code>${o.detail ? ` <span class="muted">${esc(o.detail)}</span>` : ''}</li>`).join('')}</ul>` : '<span class="muted">—</span>'}</td></tr>`))}`);
+    out.push(`<h3>${esc(T.database)}</h3>${table([T.file, T.kind, T.change, T.operations], s.database.map((d) => `<tr><td><code>${esc(d.file)}</code></td><td>${esc(d.kind)}${d.orm ? ` <span class="muted">${esc(d.orm)}</span>` : ''}</td><td>${esc(T[d.change] || d.change)}</td><td>${d.operations.length ? `<ul class="ops">${d.operations.slice(0, 30).map((o) => `<li><span class="op">${esc(o.op)}</span> <code>${esc(o.target)}</code>${o.detail ? ` <span class="muted">${esc(o.detail)}</span>` : ''}</li>`).join('')}</ul>` : '<span class="muted">—</span>'}</td></tr>`))}`);
   }
   if (s.infra?.length) {
-    out.push(`<h3>${esc(T.infra)}</h3>${table([T.file, 'kind', T.change, `+ / −`, T.items], s.infra.map((d) => `<tr><td><code>${esc(d.file)}</code></td><td>${esc(d.kind)}${d.provider ? ` <span class="chip">${esc(d.provider)}</span>` : ''}</td><td>${esc(T[d.change] || d.change)}</td><td>${(d.added || []).map((x) => `<span class="tag tag-add">+ ${esc(x)}</span>`).join(' ')} ${(d.removed || []).map((x) => `<span class="tag tag-del">− ${esc(x)}</span>`).join(' ')}</td><td class="muted">${esc((d.items || []).slice(0, 12).join(', '))}</td></tr>`))}`);
+    out.push(`<h3>${esc(T.infra)}</h3>${table([T.file, T.kind, T.change, `+ / −`, T.items], s.infra.map((d) => `<tr><td><code>${esc(d.file)}</code></td><td>${esc(d.kind)}${d.provider ? ` <span class="chip">${esc(d.provider)}</span>` : ''}</td><td>${esc(T[d.change] || d.change)}</td><td>${(d.added || []).map((x) => `<span class="tag tag-add">+ ${esc(x)}</span>`).join(' ')} ${(d.removed || []).map((x) => `<span class="tag tag-del">− ${esc(x)}</span>`).join(' ')}</td><td class="muted">${esc((d.items || []).slice(0, 12).join(', '))}</td></tr>`))}`);
   }
   if (s.config?.length) {
-    out.push(`<h3>${esc(T.config)}</h3>${table([T.file, 'kind', T.change, T.keys], s.config.map((d) => `<tr><td><code>${esc(d.file)}</code></td><td>${esc(d.kind)}</td><td>${esc(T[d.change] || d.change)}</td><td>${d.keysAdded.map((x) => `<span class="tag tag-add">+ ${esc(x)}</span>`).join(' ')} ${d.keysRemoved.map((x) => `<span class="tag tag-del">− ${esc(x)}</span>`).join(' ')}</td></tr>`))}`);
+    out.push(`<h3>${esc(T.config)}</h3>${table([T.file, T.kind, T.change, T.keys], s.config.map((d) => `<tr><td><code>${esc(d.file)}</code></td><td>${esc(d.kind)}</td><td>${esc(T[d.change] || d.change)}</td><td>${d.keysAdded.map((x) => `<span class="tag tag-add">+ ${esc(x)}</span>`).join(' ')} ${d.keysRemoved.map((x) => `<span class="tag tag-del">− ${esc(x)}</span>`).join(' ')}</td></tr>`))}`);
   }
   return out.join('') || `<p class="empty">${esc(T.noSystems)}</p>`;
 }
