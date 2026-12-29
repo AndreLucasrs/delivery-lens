@@ -1,0 +1,3 @@
+gate: pass
+npm test
+12 passing, 0 failing

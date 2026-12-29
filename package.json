@@ -6,7 +6,7 @@
   "bin": { "delivery-lens": "./bin/delivery-lens.js" },
   "engines": { "node": ">=22" },
   "scripts": {
-    "test": "node --test test/",
+    "test": "node --test 'test/*.test.js'",
     "demo": "node bin/delivery-lens.js run --repo . --out-dir out/self"
   },
   "files": ["bin", "src", "schema", "skill", "README.md"],

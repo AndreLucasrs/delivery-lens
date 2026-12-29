@@ -9,12 +9,12 @@ const METHODS = 'get|post|put|patch|delete|options|head|all';
 
 /** Regex route patterns applied line by line to added/removed lines. */
 const ROUTE_PATTERNS = [
-  // Express / Fastify / Koa-router / Hono / Elysia: app.get('/x', ...)
-  { framework: 'express/fastify', re: new RegExp(`\\b(?:app|router|server|fastify|api|route|r|instance|routes)\\.(${METHODS})\\s*(?:<[^>]*>)?\\(\\s*['"\`]([^'"\`]+)['"\`]`, 'i') },
-  // Fastify route({ method: 'GET', url: '/x' }) on one line
-  { framework: 'fastify', re: /method\s*:\s*\[?\s*['"]([A-Z]+)['"][^)]*?url\s*:\s*['"]([^'"]+)['"]/ },
   // FastAPI / Flask / APIRouter: @app.get("/x") @router.post("/x") @bp.route("/x")
   { framework: 'fastapi/flask', re: /^\s*@\w+\.(get|post|put|patch|delete|route|api_route|websocket)\(\s*[rf]?['"]([^'"]*)['"]/ },
+  // Express / Fastify / Koa-router / Hono / Elysia: app.get('/x', ...)
+  { framework: 'express/fastify', re: new RegExp(`\\b(?:app|router|server|fastify|api|route|r|instance|routes)\\.(${METHODS})\\s*(?:<[^>]*>)?\\(\\s*['"\`]([^'"\`]+)['"\`]`) },
+  // Fastify route({ method: 'GET', url: '/x' }) on one line
+  { framework: 'fastify', re: /method\s*:\s*\[?\s*['"]([A-Z]+)['"][^)]*?url\s*:\s*['"]([^'"]+)['"]/ },
   // Spring: @GetMapping("/x") @RequestMapping(value = "/x")
   { framework: 'spring', re: /@(Get|Post|Put|Patch|Delete|Request)Mapping\s*(?:\(\s*(?:(?:value|path)\s*=\s*)?\{?\s*"([^"]*)")?/ },
   // ASP.NET: [HttpGet("x")] [Route("api/x")]

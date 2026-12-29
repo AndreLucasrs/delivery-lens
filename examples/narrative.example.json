@@ -1,0 +1,60 @@
+{
+  "version": "1",
+  "agent": { "name": "example-agent" },
+  "summary": {
+    "requested": "Allow customers to place orders through the API and persist them.",
+    "delivered": "Adds POST /orders (Express) and GET /orders/{order_id} (FastAPI), an Order table with a migration, and CI pipelines for five providers.",
+    "gaps": ["No authentication on POST /orders."]
+  },
+  "highlights": [
+    { "title": "Order persistence", "detail": "New Order model and migration with an index on userId.", "files": ["prisma/schema.prisma", "prisma/migrations/20240101000000_orders/migration.sql"] }
+  ],
+  "flows": [
+    {
+      "id": "place-order",
+      "title": "Place an order",
+      "description": "Client creates an order; the API stores it.",
+      "participants": [
+        { "id": "client", "label": "Client", "kind": "actor" },
+        { "id": "api", "label": "Express API", "kind": "service" },
+        { "id": "db", "label": "PostgreSQL", "kind": "database" }
+      ],
+      "steps": [
+        { "from": "client", "to": "api", "message": "POST /orders", "changed": true, "files": ["server/routes.js"] },
+        { "from": "api", "to": "api", "message": "validate payload" },
+        { "from": "api", "to": "db", "message": "INSERT INTO \"Order\"", "changed": true },
+        { "from": "api", "to": "client", "message": "201 Created", "kind": "return" }
+      ]
+    }
+  ],
+  "flowcharts": [
+    {
+      "id": "order-validation",
+      "title": "Order validation",
+      "nodes": [
+        { "id": "start", "label": "Request received", "kind": "start" },
+        { "id": "valid", "label": "Payload valid?", "kind": "decision" },
+        { "id": "save", "label": "Save order", "kind": "process", "changed": true },
+        { "id": "reject", "label": "400 Bad Request", "kind": "end" },
+        { "id": "done", "label": "201 Created", "kind": "end" }
+      ],
+      "edges": [
+        { "from": "start", "to": "valid" },
+        { "from": "valid", "to": "save", "label": "yes" },
+        { "from": "valid", "to": "reject", "label": "no" },
+        { "from": "save", "to": "done" }
+      ]
+    }
+  ],
+  "risks": [
+    { "title": "POST /orders is unauthenticated", "severity": "high", "files": ["server/routes.js"], "mitigation": "Add auth middleware before release." },
+    { "title": "Migration adds a column to User", "severity": "low", "files": ["prisma/migrations/20240101000000_orders/migration.sql"] }
+  ],
+  "tests": {
+    "summary": "One new unit test file.",
+    "evidence": [
+      { "kind": "unit", "description": "total() sums values", "command": "node --test", "result": "pass", "files": ["test/feature.test.js"] }
+    ],
+    "notTested": ["Migration against a real PostgreSQL"]
+  }
+}
