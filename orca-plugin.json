@@ -1,0 +1,91 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "delivery-lens",
+  "name": "Delivery Lens",
+  "version": "0.2.0",
+  "description": "Visual review of what a branch delivered: an offline HTML report and Excalidraw diagrams (architecture, file graph, flows), generated in Orca for any worktree, with an optional narrative written by your agent.",
+  "author": {
+    "name": "Andre",
+    "url": "https://github.com/AndreLucasrs"
+  },
+  "repository": "https://github.com/AndreLucasrs/delivery-lens",
+  "license": "MIT",
+  "homepage": "https://github.com/AndreLucasrs/delivery-lens#readme",
+  "icon": "images/icon.png",
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "A Delivery Lens report: the Orders API flow drawn as a sequence diagram"
+  },
+  "engines": {
+    "orca": ">=1.4.259"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "plugin/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "delivery-lens",
+        "title": "Delivery Lens",
+        "icon": "layers",
+        "entry": "plugin/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "settings": [
+      {
+        "key": "agentCommand",
+        "title": "Agent command",
+        "description": "Agent CLI that writes narrative.json, e.g. `claude`, `codex`, `opencode --prompt {prompt}` or `gemini -i {prompt}`. The prompt goes where {prompt} is, or at the end.",
+        "type": "string",
+        "default": "claude"
+      },
+      {
+        "key": "setupCommand",
+        "title": "Environment setup",
+        "description": "Runs before the agent command, joined with &&, e.g. `eval \"$(fnm env)\" && fnm use 24 >/dev/null`.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "language",
+        "title": "Language",
+        "description": "Panel language: `auto` follows Orca, or force pt, en, es, de, fr, zh or ja.",
+        "type": "string",
+        "default": "auto",
+        "enum": [
+          "auto",
+          "pt",
+          "en",
+          "es",
+          "de",
+          "fr",
+          "zh",
+          "ja"
+        ]
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "terminal:send"
+    },
+    {
+      "kind": "settings:own"
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "images/screenshot-panel.png",
+      "alt": "The Delivery Lens panel in Orca next to a generated report with a sequence diagram",
+      "caption": "The panel and a generated report (example data)"
+    }
+  ]
+}

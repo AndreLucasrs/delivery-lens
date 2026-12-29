@@ -1,6 +1,6 @@
 {
   "name": "delivery-lens",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Visual, provider-agnostic delivery report for a branch: offline HTML plus Excalidraw sequence, flowchart and architecture diagrams.",
   "type": "module",
   "bin": {
@@ -19,6 +19,9 @@
     "README.pt-BR.md",
     "bin",
     "examples",
+    "images",
+    "orca-plugin.json",
+    "plugin",
     "schema",
     "skill",
     "src"
@@ -33,7 +36,8 @@
     "github",
     "gitlab",
     "azure-devops",
-    "bitbucket"
+    "bitbucket",
+    "orca-plugin"
   ],
   "repository": {
     "type": "git",
