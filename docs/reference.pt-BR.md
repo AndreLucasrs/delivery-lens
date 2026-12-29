@@ -134,7 +134,7 @@ round-N/review-*.md -> veredito (Verdict: APPROVE / REQUEST_CHANGES, aprovado, L
 decision.md
 ```
 
-Card, intake e spec aparecem como "Pedido"; o diff é a "Entrega". As rodadas viram uma linha do tempo (também exportada como `.excalidraw`) com o resultado do gate e o veredito de cada revisor. Um exemplo está em [`examples/factory-job`](examples/factory-job). A [orca-software-factory](https://github.com/AndreLucasrs/orca-software-factory) grava exatamente esse formato.
+Card, intake e spec aparecem como "Pedido"; o diff é a "Entrega". As rodadas viram uma linha do tempo (também exportada como `.excalidraw`) com o resultado do gate e o veredito de cada revisor. Um exemplo está em [`examples/factory-job`](examples/factory-job). A [shine-software-factory](https://github.com/AndreLucasrs/shine-software-factory) grava exatamente esse formato.
 
 ## Testes
 

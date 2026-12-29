@@ -22,7 +22,7 @@ flowchart LR
 | Mapa de mudanças, arquitetura, grafo de arquivos | extraído do git |
 | Sistemas tocados: dependências, API, banco, infra, CI, config | extraído do git |
 | Fluxos de sequência, fluxogramas, lacunas, riscos, testes | escrito por um agente, marcado como **IA** |
-| Linha do tempo da fábrica: rodadas, gate, revisões | jobs da [orca-software-factory](https://github.com/AndreLucasrs/orca-software-factory) |
+| Linha do tempo da fábrica: rodadas, gate, revisões | jobs da [shine-software-factory](https://github.com/AndreLucasrs/shine-software-factory) |
 
 ## No Orca
 

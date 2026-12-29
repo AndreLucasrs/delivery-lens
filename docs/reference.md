@@ -134,7 +134,7 @@ round-N/review-*.md -> verdict (Verdict: APPROVE / REQUEST_CHANGES, approved, LG
 decision.md
 ```
 
-Card, intake and spec show up as "Requested"; the diff is the "Delivered" side. The rounds become a timeline (also exported as `.excalidraw`) with the gate result and each reviewer's verdict. There is an example in [`examples/factory-job`](examples/factory-job). [orca-software-factory](https://github.com/AndreLucasrs/orca-software-factory) writes exactly this layout.
+Card, intake and spec show up as "Requested"; the diff is the "Delivered" side. The rounds become a timeline (also exported as `.excalidraw`) with the gate result and each reviewer's verdict. There is an example in [`examples/factory-job`](examples/factory-job). [shine-software-factory](https://github.com/AndreLucasrs/shine-software-factory) writes exactly this layout.
 
 ## Testing
 

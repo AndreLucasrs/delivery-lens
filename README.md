@@ -22,7 +22,7 @@ flowchart LR
 | Change map, architecture, file graph | extracted from git |
 | Systems touched: dependencies, API, database, infra, CI, config | extracted from git |
 | Sequence flows, flowcharts, gaps, risks, tests | written by an agent, marked **AI** |
-| Factory timeline: rounds, gate, reviews | [orca-software-factory](https://github.com/AndreLucasrs/orca-software-factory) jobs |
+| Factory timeline: rounds, gate, reviews | [shine-software-factory](https://github.com/AndreLucasrs/shine-software-factory) jobs |
 
 ## In Orca
 
