@@ -3,7 +3,7 @@
   "manifestVersion": 2,
   "id": "delivery-lens",
   "name": "Delivery Lens",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Visual review of what a branch delivered: an offline HTML report and Excalidraw diagrams (architecture, file graph, flows), generated in Orca for any worktree, with an optional narrative written by your agent.",
   "author": {
     "name": "Andre",
