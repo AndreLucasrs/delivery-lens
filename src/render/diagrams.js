@@ -158,13 +158,14 @@ export function sequenceScene(flow) {
   // column spacing must fit the longest message between adjacent columns
   const idx = new Map(flow.participants.map((p, i) => [p.id, i]));
   const gaps = new Array(Math.max(0, cols.length - 1)).fill(150);
+  const i0 = (s) => flow.steps.indexOf(s) + 1;
   for (const s of flow.steps) {
     const a = idx.get(s.from); const b = idx.get(s.to);
     if (a === undefined || b === undefined || a === b) continue;
     const lo = Math.min(a, b); const hi = Math.max(a, b);
-    const need = textWidth(`${s.message}`, 12) + 40;
+    const need = textWidth(`${i0(s)}. ${s.message}`, 14) + 48;
     const span = hi - lo;
-    for (let k = lo; k < hi; k++) gaps[k] = Math.max(gaps[k], Math.min(360, need / span));
+    for (let k = lo; k < hi; k++) gaps[k] = Math.max(gaps[k], Math.min(420, need / span));
   }
   // centers spaced so each gap fits both half-widths and the longest message
   const xs = [];

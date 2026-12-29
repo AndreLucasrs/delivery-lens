@@ -106,10 +106,16 @@ export function sceneToExcalidraw(scene) {
       if (!target.boundElements.some((b) => b.id === a.id)) target.boundElements.push({ id: a.id, type: 'arrow' });
     }
     els.push(arrow);
-    if (a.label) {
+    if (a.label && a.labelAt) {
+      // Why: a label bound to an arrow cuts the line where it sits; on a sequence message that
+      // hides most of the arrow, so these labels float just above the line instead.
+      const [lx, ly] = a.labelAt;
+      const align = a.labelAnchor === 'start' ? 'left' : 'center';
+      els.push(textEl(`${a.id}:label`, a.label, lx, ly - 6, { size: 14, color: c.stroke, align }));
+    } else if (a.label) {
       const textId = `${a.id}:label`;
       arrow.boundElements = [{ id: textId, type: 'text' }];
-      const [mx, my] = a.labelAt ? [a.labelAt[0], a.labelAt[1]] : polyMid(a.points);
+      const [mx, my] = polyMid(a.points);
       els.push(textEl(textId, a.label, mx, my, { containerId: a.id, size: 14, color: c.stroke }));
     }
   }
