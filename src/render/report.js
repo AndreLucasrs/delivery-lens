@@ -3,7 +3,7 @@
 import { esc, markdown, safeHref } from './html-util.js';
 import { sceneToSvg } from './svg.js';
 import { sceneToExcalidraw } from './excalidraw.js';
-import { architectureScene, fileGraphScene, sequenceScene, flowchartScene, timelineScene } from './diagrams.js';
+import { focusedGrouping, architectureScene, fileGraphScene, sequenceScene, flowchartScene, timelineScene } from './diagrams.js';
 import { strings } from './i18n.js';
 import { STYLE, SCRIPT } from './assets.js';
 
@@ -58,7 +58,7 @@ ${hint ? `<p class="hint">${esc(hint)}</p>` : ''}${scene.note ? `<p class="hint"
   const workItems = [...(pr?.workItems || []).map((w) => w.title ? `${w.id} ${w.title}` : w.id), ...(job?.card ? [typeof job.card === 'string' ? job.card : (job.card.id || job.card.title || '')] : [])].filter(Boolean);
   const meta = [
     [T.provider, `${esc(ex.repo?.provider || 'unknown')}${ex.repo?.host ? ` · ${esc(ex.repo.host)}` : ''}`],
-    [T.range, `<code>${esc(ex.range?.baseRef || short(ex.range?.base))}</code> … <code>${esc(ex.range?.worktree ? 'worktree' : (ex.range?.headRef && ex.range.headRef !== 'HEAD' ? ex.range.headRef : short(ex.range?.head)))}</code> <span class="muted">(${esc(short(ex.range?.base))}..${esc(short(ex.range?.head))}; ${esc(T.baseReason)} ${esc(ex.range?.baseReason || '')})</span>`],
+    [T.range, `<code>${esc(ex.range?.baseRef && !/^[0-9a-f]{40}$/.test(ex.range.baseRef) ? ex.range.baseRef : short(ex.range?.base))}</code> … <code>${esc(ex.range?.worktree ? 'worktree' : (ex.range?.headRef && ex.range.headRef !== 'HEAD' ? ex.range.headRef : short(ex.range?.head)))}</code> <span class="muted">(${esc(short(ex.range?.base))}..${esc(short(ex.range?.head))}; ${esc(T.baseReason)} ${esc(ex.range?.baseReason || '')})</span>`],
     ex.repo?.branch ? [T.branch, `<code>${esc(ex.repo.branch)}</code>`] : null,
     author ? [T.author, esc(author)] : null,
     pr?.ci ? [T.ci, `<span class="ci ci-${esc(pr.ci.overall)}">${esc(pr.ci.overall)}</span> <span class="muted">${esc(Object.entries(pr.ci.counts).map(([k, v]) => `${v} ${k}`).join(', '))}</span> ${badge('provider')}`] : null,
@@ -146,8 +146,8 @@ ${pr?.ci ? `<p class="facts">${badge('provider')} CI: <span class="ci ci-${esc(p
   const fileRows = (ex.files || []).map((f) => {
     const d = ex.diffs?.[f.path];
     let diff = '';
-    if (f.binary) diff = `<span class="muted">${esc(T.binary)}</span>`;
-    else if (d?.omitted) diff = `<span class="muted">${esc(T.diffOmitted)}</span>`;
+    if (f.binary) diff = `<div class="fnote muted">${esc(T.binary)}</div>`;
+    else if (d?.omitted) diff = `<div class="fnote muted">${esc(T.diffOmitted)}</div>`;
     else if (d?.hunks?.length) diff = `<details class="diff"><summary>${esc(T.showDiff)}</summary>${diffHtml(d)}${d.truncated ? `<p class="muted">${esc(T.diffTruncated)}</p>` : ''}</details>`;
     return `<li class="frow" data-path="${esc(f.path.toLowerCase())}"><div class="fhead"><span class="st st-${esc(f.status)}" title="${esc(f.status)}">${esc(f.status[0].toUpperCase())}</span><code class="fpath">${f.oldPath ? `${esc(f.oldPath)} → ` : ''}${esc(f.path)}</code><span class="fstat"><span class="pos">+${f.additions}</span> <span class="neg">−${f.deletions}</span></span>${bar(f.additions, f.deletions, maxF)}</div>${f.systems.length ? `<div class="fsys">${f.systems.map((s) => `<span class="chip">${esc(s)}</span>`).join(' ')}</div>` : ''}${diff}</li>`;
   }).join('');
@@ -265,16 +265,22 @@ function diffHtml(d) {
 export function treemapHtml(ex) {
   const files = (ex.files || []).map((f) => ({ ...f, weight: Math.max(1, f.additions + f.deletions) }));
   if (!files.length) return '';
+  const focus = focusedGrouping(ex);
+  const groupOf = (f) => (focus ? focus.keyOf(f.path) : f.module);
   const byMod = new Map();
-  for (const f of files) { if (!byMod.has(f.module)) byMod.set(f.module, []); byMod.get(f.module).push(f); }
+  for (const f of files) { const g = groupOf(f); if (!byMod.has(g)) byMod.set(g, []); byMod.get(g).push(f); }
   const mods = [...byMod.entries()].map(([name, fs]) => ({ name, fs: fs.sort((a, b) => b.weight - a.weight || a.path.localeCompare(b.path)), w: fs.reduce((s, f) => s + Math.sqrt(f.weight), 0) }))
     .sort((a, b) => b.w - a.w || a.name.localeCompare(b.name));
   const MAX_FILES = 14;
+  const total = mods.reduce((s, m) => s + m.w, 0);
+  const tallest = Math.max(...mods.map((m) => Math.min(m.fs.length, 15)));
+  const height = Math.max(220, Math.min(560, tallest * 26));
   return mods.map((m) => {
     const shown = m.fs.slice(0, MAX_FILES);
     const rest = m.fs.slice(MAX_FILES);
     const cells = shown.map((f) => `<div class="tm-f st-${esc(f.status)}" style="flex-grow:${Math.sqrt(f.weight).toFixed(2)}" title="${esc(f.path)} (+${f.additions} −${f.deletions}, ${esc(f.status)})"><span>${esc(f.path.split('/').pop())}</span></div>`);
     if (rest.length) cells.push(`<div class="tm-f tm-more" style="flex-grow:${rest.reduce((s, f) => s + Math.sqrt(f.weight), 0).toFixed(2)}" title="${esc(rest.map((f) => f.path).join('\n'))}"><span>+${rest.length}</span></div>`);
-    return `<div class="tm-mod" style="flex-grow:${m.w.toFixed(2)}"><div class="tm-ml" title="${esc(m.name)}">${esc(m.name)}</div><div class="tm-files">${cells.join('')}</div></div>`;
+    const pct = Math.max(1, (m.w / total) * 100);
+    return `<div class="tm-mod" style="flex-basis:calc(${pct.toFixed(2)}% - 4px);min-height:${height}px"><div class="tm-ml" title="${esc(m.name)}">${esc(m.name)}</div><div class="tm-files">${cells.join('')}</div></div>`;
   }).join('');
 }

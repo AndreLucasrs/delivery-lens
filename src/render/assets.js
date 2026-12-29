@@ -57,8 +57,8 @@ pre{font-family:var(--mono);font-size:.82rem;background:var(--surface2);padding:
 .lg{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:-6px}
 .lg-added,.st-added .tm-x{background:var(--add-bg);border:1px solid var(--add)} .lg-modified{background:var(--chg-bg);border:1px solid var(--chg)}
 .lg-renamed{background:var(--neu-bg);border:1px solid var(--neu)} .lg-deleted{background:var(--del-bg);border:1px solid var(--del)}
-.treemap{display:flex;flex-wrap:wrap;gap:4px;min-height:240px;margin-bottom:14px}
-.tm-mod{display:flex;flex-direction:column;flex-basis:0;min-width:96px;min-height:240px;background:var(--surface2);border-radius:8px;padding:3px}
+.treemap{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px}
+.tm-mod{display:flex;flex-direction:column;flex-grow:0;flex-shrink:0;min-width:96px;background:var(--surface2);border-radius:8px;padding:3px}
 .tm-ml{font-size:.75rem;font-weight:600;padding:1px 4px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tm-files{display:flex;flex-direction:column;gap:2px;flex:1}
 .tm-f{flex-basis:0;min-height:14px;border-radius:4px;border:1px solid var(--chg);background:var(--chg-bg);font-size:.7rem;overflow:hidden;padding:0 4px;display:flex;align-items:flex-start}
@@ -122,7 +122,7 @@ details.round summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 @media (max-width:560px){.fhead{grid-template-columns:22px minmax(0,1fr) auto}.fhead .bar{display:none}}
 .fpath{background:none;padding:0;overflow-wrap:anywhere}
 .fstat{font-family:var(--mono);font-size:.8rem;white-space:nowrap}
-.fsys{margin:2px 0 0 30px}
+.fsys,.fnote{margin:2px 0 0 30px;font-size:.82rem}
 .st{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;font-size:.72rem;font-weight:700;background:var(--chg-bg);color:var(--chg)}
 .st-added{background:var(--add-bg);color:var(--add)}.st-deleted{background:var(--del-bg);color:var(--del)}.st-renamed,.st-copied{background:var(--neu-bg);color:var(--neu)}
 details.diff{margin:4px 0 0 30px}details.diff summary{font-weight:400;font-size:.82rem;color:var(--accent)}

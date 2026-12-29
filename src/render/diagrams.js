@@ -27,8 +27,57 @@ function toneForStatuses(statuses) {
 
 function fmtDelta(a, d) { return `+${a} −${d}`; }
 
+/**
+ * When the whole change lives inside one or two modules (typical of a feature
+ * inside src/), a module-level diagram is a single box. Zoom in: group by the
+ * first two directories below the common prefix of the changed files instead.
+ */
+export function focusedGrouping(ex) {
+  const changed = (ex.files || []).filter((f) => f.status !== 'deleted' && f.role !== 'docs');
+  if ((ex.modules || []).length > 2 || changed.length < 3) return null;
+  const dirs = changed.map((f) => f.path.split('/').slice(0, -1));
+  let prefix = dirs[0] || [];
+  for (const d of dirs) { let i = 0; while (i < prefix.length && i < d.length && prefix[i] === d[i]) i++; prefix = prefix.slice(0, i); }
+  const keyOf = (path) => {
+    const parts = path.replace(/\/$/, '').split('/');
+    const dir = parts.slice(0, -1);
+    const inside = prefix.every((p, i) => dir[i] === p);
+    if (inside) { const rest = dir.slice(prefix.length, prefix.length + 2); return rest.length ? rest.join('/') : '(' + (prefix[prefix.length - 1] || 'root') + ')'; }
+    return dir.slice(0, 3).join('/') || '(root)';
+  };
+  const stats = new Map();
+  for (const f of ex.files || []) {
+    const k = keyOf(f.path);
+    const m = stats.get(k) || { name: k, files: 0, additions: 0, deletions: 0, statuses: {}, systems: [] };
+    m.files++; m.additions += f.additions; m.deletions += f.deletions; m.statuses[f.status] = (m.statuses[f.status] || 0) + 1;
+    for (const sy of f.systems) if (!m.systems.includes(sy)) m.systems.push(sy);
+    stats.set(k, m);
+  }
+  const ig = ex.importGraph || { edges: [] };
+  const edges = new Map();
+  const all = new Set(stats.keys());
+  for (const e of ig.edges) {
+    const a = keyOf(e.from); const b = keyOf(e.to);
+    all.add(a); all.add(b);
+    if (a === b) continue;
+    const k = a + '\0' + b;
+    edges.set(k, { from: a, to: b, count: (edges.get(k)?.count || 0) + 1 });
+  }
+  return { keyOf, prefix: prefix.join('/'), modules: [...stats.values()], moduleEdges: [...edges.values()], all: [...all] };
+}
+
 /** Module-level architecture diagram from the import graph. */
 export function architectureScene(ex, { maxNodes = 24 } = {}) {
+  const focus = focusedGrouping(ex);
+  if (focus) {
+    ex = { ...ex, modules: focus.modules, importGraph: { modules: focus.all.map((name) => ({ name })), moduleEdges: focus.moduleEdges } };
+  }
+  const scene = architectureSceneInner(ex, { maxNodes });
+  if (focus) { scene.title = `Architecture — ${focus.prefix || 'repo'}/ (zoomed in)`; }
+  return scene;
+}
+
+function architectureSceneInner(ex, { maxNodes }) {
   const ig = ex.importGraph || { modules: [], moduleEdges: [] };
   const modStats = new Map((ex.modules || []).map((m) => [m.name, m]));
   const degree = new Map();

@@ -18,7 +18,8 @@ export function layered(nodes, edges, opts = {}) {
   const gapNode = opts.gapNode ?? (dir === 'LR' ? 28 : 40);
   const margin = opts.margin ?? 24;
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  const valid = edges.filter((e) => byId.has(e.from) && byId.has(e.to) && e.from !== e.to);
+  const validIdx = [];
+  const valid = edges.filter((e, j) => { const ok = byId.has(e.from) && byId.has(e.to) && e.from !== e.to; if (ok) validIdx.push(j); return ok; });
   const ids = [...byId.keys()].sort();
 
   // 1. cycle breaking
@@ -57,10 +58,36 @@ export function layered(nodes, edges, opts = {}) {
   const connected = ids.filter((id) => preds.get(id).length || succs.get(id).length);
   const isolated = ids.filter((id) => !preds.get(id).length && !succs.get(id).length);
 
+  // 2b. long edges get one virtual node per intermediate layer, so they are
+  // routed through reserved slots instead of straight through other nodes.
+  const opreds = new Map(connected.map((id) => [id, []]));
+  const osuccs = new Map(connected.map((id) => [id, []]));
+  const chains = new Map();
+  dag.forEach((e, i) => {
+    const span = layer.get(e.to) - layer.get(e.from);
+    let prev = e.from;
+    if (span > 1) {
+      const chain = [];
+      for (let k = 1; k < span; k++) {
+        const vid = `\u0000v${i}_${k}`;
+        byId.set(vid, { id: vid, w: dir === 'LR' ? 1 : 14, h: dir === 'LR' ? 14 : 1, virtual: true });
+        layer.set(vid, layer.get(e.from) + k);
+        opreds.set(vid, [prev]); osuccs.set(vid, []);
+        osuccs.get(prev).push(vid);
+        chain.push(vid);
+        prev = vid;
+      }
+      chains.set(i, chain);
+    }
+    osuccs.get(prev).push(e.to);
+    opreds.get(e.to).push(prev);
+  });
+  const ordered = [...connected, ...[...chains.values()].flat()];
+
   // 3. ordering
   const maxL = connected.reduce((m, id) => Math.max(m, layer.get(id)), 0);
   const layers = Array.from({ length: maxL + 1 }, () => []);
-  for (const id of connected) layers[layer.get(id)].push(id);
+  for (const id of ordered) layers[layer.get(id)].push(id);
   const order = new Map();
   layers.forEach((L) => L.forEach((id, i) => order.set(id, i)));
   const bary = (id, nb) => {
@@ -72,7 +99,7 @@ export function layered(nodes, edges, opts = {}) {
     const down = iter % 2 === 0;
     const seq = down ? layers.slice(1) : layers.slice(0, -1).reverse();
     for (const L of seq) {
-      const scored = L.map((id) => [id, bary(id, down ? preds : succs)]);
+      const scored = L.map((id) => [id, bary(id, down ? opreds : osuccs)]);
       scored.sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
       L.length = 0;
       scored.forEach(([id], i) => { L.push(id); order.set(id, i); });
@@ -84,25 +111,29 @@ export function layered(nodes, edges, opts = {}) {
   const along = (n) => (dir === 'LR' ? n.w : n.h); // size along the layer axis
   const across = (n) => (dir === 'LR' ? n.h : n.w);
   const layerThickness = layers.map((L) => Math.max(0, ...L.map((id) => along(byId.get(id)))));
-  const layerSpan = layers.map((L) => L.reduce((s, id) => s + across(byId.get(id)), 0) + Math.max(0, L.length - 1) * gapNode);
+  // virtual (long-edge) slots pack tightly; real nodes keep the full gap
+  const gapAfter = (L, k) => (k >= L.length - 1 ? 0 : (byId.get(L[k]).virtual || byId.get(L[k + 1]).virtual ? 6 : gapNode));
+  const layerSpan = layers.map((L) => L.reduce((s, id, k) => s + across(byId.get(id)) + gapAfter(L, k), 0));
   const maxSpan = Math.max(0, ...layerSpan);
   let cursor = margin;
   layers.forEach((L, li) => {
     let c = margin + (maxSpan - layerSpan[li]) / 2;
-    for (const id of L) {
+    for (const [k, id] of L.entries()) {
       const n = byId.get(id);
       const offAlong = (layerThickness[li] - along(n)) / 2;
       const p = dir === 'LR'
         ? { x: cursor + offAlong, y: c, w: n.w, h: n.h, layer: li }
         : { x: c, y: cursor + offAlong, w: n.w, h: n.h, layer: li };
       pos.set(id, p);
-      c += across(n) + gapNode;
+      c += across(n) + gapAfter(L, k);
     }
     cursor += layerThickness[li] + gapLayer;
   });
   let graphW = 0;
   let graphH = 0;
   for (const p of pos.values()) { graphW = Math.max(graphW, p.x + p.w); graphH = Math.max(graphH, p.y + p.h); }
+  const vpos = new Map();
+  for (const [id, p] of pos) if (byId.get(id).virtual) { vpos.set(id, p); pos.delete(id); }
 
   // isolated nodes in a grid after the graph
   if (isolated.length) {
@@ -121,11 +152,29 @@ export function layered(nodes, edges, opts = {}) {
 
   // edge routes (index matches the input `edges` array)
   const routes = new Map();
-  edges.forEach((e, i) => {
-    const a = pos.get(e.from);
-    const b = pos.get(e.to);
-    if (!a || !b || e.from === e.to) return;
-    routes.set(i, route(a, b, dir, gapLayer, margin));
+  valid.forEach((e, i) => {
+    const j = validIdx[i];
+    const chain = chains.get(i);
+    if (!chain) { routes.set(j, route(pos.get(e.from), pos.get(e.to), dir, gapLayer, margin)); return; }
+    const d = dag[i];
+    const a = pos.get(d.from);
+    const b = pos.get(d.to);
+    const s = dir === 'LR' ? [a.x + a.w, a.y + a.h / 2] : [a.x + a.w / 2, a.y + a.h];
+    const t = dir === 'LR' ? [b.x, b.y + b.h / 2] : [b.x + b.w / 2, b.y];
+    const pts = [s, ...chain.map((v) => { const p = vpos.get(v); return [p.x + p.w / 2, p.y + p.h / 2]; }), t];
+    const out = [pts[0]];
+    for (let k = 1; k < pts.length; k++) {
+      const [px, py] = pts[k - 1];
+      const [qx, qy] = pts[k];
+      if (dir === 'LR' ? Math.abs(py - qy) > 0.5 : Math.abs(px - qx) > 0.5) {
+        if (dir === 'LR') { const mx = Math.round((px + qx) / 2); out.push([mx, py], [mx, qy]); }
+        else { const my = Math.round((py + qy) / 2); out.push([px, my], [qx, my]); }
+      }
+      out.push([qx, qy]);
+    }
+    // drop collinear interior points
+    const clean = out.filter((p, k) => k === 0 || k === out.length - 1 || !((out[k - 1][0] === p[0] && p[0] === out[k + 1][0]) || (out[k - 1][1] === p[1] && p[1] === out[k + 1][1])));
+    routes.set(j, reversed.has(i) ? clean.reverse() : clean);
   });
   return { pos, width: Math.ceil(graphW + margin), height: Math.ceil(graphH + margin), routes };
 }
