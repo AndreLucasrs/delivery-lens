@@ -1,6 +1,6 @@
 {
   "name": "delivery-lens",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Visual, provider-agnostic delivery report for a branch: offline HTML plus Excalidraw sequence, flowchart and architecture diagrams.",
   "type": "module",
   "bin": {
@@ -24,7 +24,8 @@
     "plugin",
     "schema",
     "skill",
-    "src"
+    "src",
+    "docs"
   ],
   "license": "MIT",
   "private": true,
