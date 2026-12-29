@@ -1,6 +1,6 @@
 // Panel language tables: same keys and same {placeholders} as en, nothing empty.
 import { assert, test } from 'orca/testing'
-import { LANGS, pickLang, resolveLang, strings, TABLES } from './i18n'
+import { LANGS, pickLang, relativeTime, resolveLang, strings, TABLES } from './i18n'
 // @ts-ignore: the report's own language list (plain JS)
 import { LANGS as REPORT_LANGS } from '../../src/render/i18n.js'
 
@@ -34,4 +34,11 @@ test('resolveLang and pickLang: regional variants, auto and unknown', () => {
   assert.equal(pickLang('fr', 'de-AT'), 'fr')
   assert.equal(pickLang('xx', 'ja'), 'ja')
   assert.equal(strings('pt').fmt(TABLES.pt.generated, { files: 2, additions: 3, deletions: 1 }), 'Relatório gerado: 2 arquivos, +3 −1.')
+})
+
+test('relativeTime: a few seconds of clock skew never shows a time in the future', () => {
+  const rtf = new Intl.RelativeTimeFormat('pt', { numeric: 'auto', style: 'short' })
+  const now = 1_000_000_000
+  assert.equal(relativeTime(rtf, now + 55_000, now), rtf.format(0, 'second'))
+  assert.equal(relativeTime(rtf, now - 120_000, now), rtf.format(-2, 'minute'))
 })

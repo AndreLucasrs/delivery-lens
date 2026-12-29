@@ -233,10 +233,13 @@ export function setup(ctx: PanelContext): void {
 // ------------------------------------------------------------------ views
 
 function NoticeView() {
+  const t = useT()
   const n = read(notice)
   if (!n) return null
+  // Without a title Orca's Callout falls back to a title in Orca's own language, not the panel's.
+  const title = { success: t.noticeSuccess, danger: t.noticeDanger, warning: t.noticeWarning, neutral: t.noticeNeutral }[n.tone]
   return (
-    <Callout tone={n.tone}>
+    <Callout tone={n.tone} title={title}>
       <Stack gap="xs">
         <Text size="sm">{n.text}</Text>
         {n.lines?.map((l) => (

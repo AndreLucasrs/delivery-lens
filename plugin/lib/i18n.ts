@@ -83,7 +83,8 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 ]
 
 export function relativeTime(rtf: Intl.RelativeTimeFormat, at: number, now: number): string {
-  const diff = Math.round((at - now) / 1000)
+  // A past event can't be in the future; a clock skew of a few seconds would print "in 55 sec.".
+  const diff = Math.min(0, Math.round((at - now) / 1000))
   const abs = Math.abs(diff)
   for (const [unit, secs] of UNITS) if (abs >= secs) return rtf.format(Math.trunc(diff / secs), unit)
   return rtf.format(abs < 10 ? 0 : diff, 'second')
