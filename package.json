@@ -1,0 +1,15 @@
+{
+  "name": "delivery-lens",
+  "version": "0.1.0",
+  "description": "Provider-agnostic visual review of what was delivered between two git revisions.",
+  "type": "module",
+  "bin": { "delivery-lens": "./bin/delivery-lens.js" },
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test test/",
+    "demo": "node bin/delivery-lens.js run --repo . --out-dir out/self"
+  },
+  "files": ["bin", "src", "schema", "skill", "README.md"],
+  "license": "MIT",
+  "private": true
+}
