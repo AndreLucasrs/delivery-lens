@@ -110,3 +110,21 @@ test('SVG output escapes labels', () => {
   assert.ok(!svg.includes('<img'));
   assert.ok(svg.includes('&lt;script&gt;'));
 });
+
+test('sequence: a self-message label fits inside the diagram and before the next lifeline', async () => {
+  const { textWidth } = await import('../src/render/layout.js');
+  const msg = 'checks the length <= max and returns the text unchanged';
+  const flow = (who) => ({
+    id: 'self', title: 'Self', participants: [{ id: 'a', label: 'Caller' }, { id: 'b', label: 'truncate()' }],
+    steps: [{ from: 'a', to: 'b', message: 'call' }, { from: who, to: who, message: msg }],
+  });
+  // On the last column: the scene must be wide enough for the whole label.
+  let scene = sequenceScene(flow('b'));
+  let label = scene.arrows.find((a) => a.labelAnchor === 'start');
+  assert.ok(label.labelAt[0] + textWidth(label.label, 14) <= scene.width, 'label ends inside the scene');
+  // On a middle column: the next lifeline sits to the right of the label.
+  scene = sequenceScene(flow('a'));
+  label = scene.arrows.find((a) => a.labelAnchor === 'start');
+  const nextLifeline = scene.lines[1].points[0][0];
+  assert.ok(label.labelAt[0] + textWidth(label.label, 14) < nextLifeline, 'label ends before the next lifeline');
+});

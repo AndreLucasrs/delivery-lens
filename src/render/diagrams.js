@@ -262,6 +262,8 @@ function graphScene({ id, title, kind, source, nodes, edges, edgeLabel, directio
 }
 
 /** Sequence diagram from a narrative flow. */
+const SELF_LABEL_DX = 52;
+
 export function sequenceScene(flow) {
   const id = `flow-${slug(flow.id)}`;
   const margin = 24;
@@ -273,8 +275,11 @@ export function sequenceScene(flow) {
   const idx = new Map(flow.participants.map((p, i) => [p.id, i]));
   const gaps = new Array(Math.max(0, cols.length - 1)).fill(150);
   const i0 = (s) => flow.steps.indexOf(s) + 1;
+  // A self message draws its label to the right of its lifeline: the gap to the next column must fit it.
+  const selfLabelW = (s) => SELF_LABEL_DX + textWidth(`${i0(s)}. ${truncate(s.message, 60)}`, 14) + 16;
   for (const s of flow.steps) {
     const a = idx.get(s.from); const b = idx.get(s.to);
+    if (a !== undefined && a === b && a < cols.length - 1) gaps[a] = Math.max(gaps[a], selfLabelW(s));
     if (a === undefined || b === undefined || a === b) continue;
     const lo = Math.min(a, b); const hi = Math.max(a, b);
     const need = textWidth(`${i0(s)}. ${s.message}`, 14) + 48;
@@ -301,13 +306,19 @@ export function sequenceScene(flow) {
     const tone = s.changed ? 'changed' : 'edge';
     if (a === b) {
       const x0 = xs[a];
-      arrows.push({ id: `${id}:s:${i}`, from: null, to: null, points: [[x0, y - 6], [x0 + 46, y - 6], [x0 + 46, y + 14], [x0 + 4, y + 14]], label, labelAt: [x0 + 52, y - 12], labelAnchor: 'start', dashed: s.kind === 'return' || s.kind === 'async', tone });
+      arrows.push({ id: `${id}:s:${i}`, from: null, to: null, points: [[x0, y - 6], [x0 + 46, y - 6], [x0 + 46, y + 14], [x0 + 4, y + 14]], label, labelAt: [x0 + SELF_LABEL_DX, y - 12], labelAnchor: 'start', dashed: s.kind === 'return' || s.kind === 'async', tone });
     } else {
       const dirSign = xs[b] > xs[a] ? 1 : -1;
       arrows.push({ id: `${id}:s:${i}`, from: null, to: null, points: [[xs[a] + dirSign * 2, y], [xs[b] - dirSign * 4, y]], label, labelAt: [(xs[a] + xs[b]) / 2, y - 7], labelAnchor: 'middle', dashed: s.kind === 'return' || s.kind === 'async', tone });
     }
   });
-  const width = Math.ceil(xs[xs.length - 1] + cols[cols.length - 1].w / 2 + margin + 60);
+  // Width covers the last column and every self-message label, so none is clipped at the edge.
+  let right = xs[xs.length - 1] + cols[cols.length - 1].w / 2 + 60;
+  for (const s of flow.steps) {
+    const a = idx.get(s.from);
+    if (a !== undefined && a === idx.get(s.to)) right = Math.max(right, xs[a] + selfLabelW(s));
+  }
+  const width = Math.ceil(right + margin);
   return { id, title: flow.title, kind: 'sequence', source: 'inferred', width, height: Math.ceil(bottom + margin), shapes, arrows, lines, texts: [], note: null };
 }
 
