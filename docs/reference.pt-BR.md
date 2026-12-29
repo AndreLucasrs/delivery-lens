@@ -177,7 +177,7 @@ Card, intake e spec aparecem como "Pedido"; o diff é a "Entrega". As rodadas vi
 
 ## O que não foi testado
 
-- Os `.excalidraw` foram validados contra a estrutura do esquema do Excalidraw (campos obrigatórios, bindings, containers), mas não foram abertos de forma automatizada no excalidraw.com nem no plugin do Orca.
+- Os `.excalidraw` são validados contra a estrutura do esquema do Excalidraw (campos obrigatórios, bindings, containers) e foram conferidos visualmente no plugin do Excalidraw do Orca; não há teste automático que os abra no excalidraw.com ou no Orca.
 - As CLIs reais `glab`, `tea` e `az repos pr` e a API do Bitbucket: só payloads simulados. O `gh` real rodou (sem PR para o branch, degradou como esperado).
 - Largura de celular: viewport emulada de 390 px no Chrome de desktop, não um celular de verdade nem o Safari.
 - Rotas: caminhos e prefixos calculados em tempo de execução; montagens a mais de um arquivo de distância; `RouterModule`/`setGlobalPrefix` do NestJS; arquivos de rotas do Rails/Laravel. Prefixos de outros arquivos no lado da base vêm do grafo de imports do head.

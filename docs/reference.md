@@ -178,7 +178,7 @@ Card, intake and spec show up as "Requested"; the diff is the "Delivered" side. 
 ## Not tested
 
 - The real `glab`, `tea` and `az repos pr` CLIs and the Bitbucket API: only simulated payloads. The real `gh` ran (no PR for the branch, it degraded as expected).
-- The `.excalidraw` files are validated against the Excalidraw schema structure (required fields, bindings, containers), but were not opened automatically in excalidraw.com or in the Orca plugin.
+- The `.excalidraw` files are validated against the Excalidraw schema structure (required fields, bindings, containers) and were checked by eye in Orca's Excalidraw plugin; there is no automated check that opens them in excalidraw.com or Orca.
 - Phone width: an emulated 390 px viewport in desktop Chrome, not a physical phone or Safari.
 - Routes: paths and prefixes computed at runtime; mounts more than one file away; NestJS `RouterModule`/`setGlobalPrefix`; Rails/Laravel route files. Base-side prefixes from other files come from the head import graph.
 - Imports: Java/Kotlin outside `src/(main|test)/(java|kotlin)`, same-package references, Kotlin top-level functions; Rust across crates and `#[path]`; C# types used without a `using`; tsconfig `extends` from packages or more than one level; above 6,000 source files the C# namespace index only sees the changed files.
