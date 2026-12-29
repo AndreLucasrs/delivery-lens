@@ -74,24 +74,46 @@ Writes `extraction.json`. Same input, same output (the tests check this). Every 
 - **Files**: status (added, modified, deleted, renamed with similarity, copied, typechange), additions and deletions, binary, language, role (code, test, docs), module.
 - **Modules**: top-level directory, or two levels in monorepos (`apps/x`, `packages/x`, `services/x`, `internal/x`…).
 - **Dependencies**: package.json, composer.json, pyproject.toml (PEP 621, optional-dependencies, Poetry), requirements*.txt, go.mod, pom.xml (with `${properties}`), build.gradle(.kts), *.csproj/*.fsproj/Directory.Packages.props, Cargo.toml, Gemfile. Lists added, removed and updated packages, with the bump type (major, minor, patch, downgrade). Lockfiles show up as "lockfile changed", without parsing.
-- **API**: regex over the added and removed diff lines for Express/Fastify/Koa/Hono, Fastify `route({method,url})`, FastAPI/Flask, Spring (`@GetMapping`…), ASP.NET (attributes and minimal APIs), Go (net/http, gin, echo, chi), NestJS. File-based routes: Next.js app router (`route.ts`), pages/api, SvelteKit `+server.ts`. The same route removed and added becomes "modified".
-- **Database**: Prisma model and field diff; SQL migrations (create/drop/alter table, indexes, views, types, extensions); code migrations (Alembic, Django, Rails, Knex, TypeORM, Sequelize, EF Core); ORM model files (JPA/TypeORM `@Entity`, SQLAlchemy, Django, Sequelize, Mongoose, GORM, Drizzle, EF `DbSet`).
+- **API**: routes are parsed from the whole file at base and at head, then compared: only at head = added, only at base = removed, in both with the declaration on a changed line = modified. Declarations may span lines. Frameworks: Express/Fastify/Koa/Hono, Fastify `route({method,url})`, FastAPI/Flask, Spring (`@GetMapping`…), ASP.NET (attributes and minimal APIs), Go (net/http, gin, echo, chi, Go 1.22 `"GET /x"`), NestJS. File-based routes: Next.js app router (`route.ts`), pages/api, SvelteKit `+server.ts`. Without file contents it falls back to single-line regexes on the changed lines.
+
+  | Prefix source | Example → result |
+  |---|---|
+  | NestJS controller | `@Controller('users')` + `@Get(':id')` → `/users/:id` |
+  | Spring / ASP.NET class level | `@RequestMapping("/api")` on the class, `[Route("api/[controller]")]` |
+  | FastAPI / Flask | `APIRouter(prefix=…)`, `include_router(r, prefix=…)`, `Blueprint(url_prefix=…)`, `register_blueprint` |
+  | Express / Fastify | `app.use('/api', router)` + `router.get('/users')` → `/api/users`, nested `use` chains, `register(plugin, { prefix })` |
+  | Go / minimal APIs | `v1 := r.Group("/v1")`, `app.MapGroup("/todos")` |
+  | Other file | one level: a file that imports the router file and mounts it (`app.use`, `include_router`, `register`) |
+
+  Paths or prefixes computed at runtime (variables, string building, loops, config, `setGlobalPrefix`, `RouterModule`) are not resolved.
+- **Database**: Prisma model and field diff; SQL migrations (create/drop/alter table, indexes, views, types, extensions); code migrations (Alembic, Django, Rails, Knex, TypeORM, Sequelize, EF Core, Liquibase XML/YAML). For a modified migration the operations of both revisions are diffed, so a statement over several lines counts even when only one of its lines changed. ORM model files (JPA/TypeORM `@Entity`, SQLAlchemy, Django, Sequelize, Mongoose, GORM, Drizzle, EF `DbSet`).
 - **Infra**: Dockerfile (FROM/EXPOSE), compose (services), Terraform (resources, data, modules), Kubernetes (kind/name), Helm, platform files (fly.toml, vercel.json, serverless…).
 - **CI**: `.github/workflows`, `.gitlab-ci.yml`, `azure-pipelines*.yml`, `bitbucket-pipelines.yml`, `.gitea/workflows`, `.forgejo/workflows`, Jenkinsfile, CircleCI, Woodpecker. Jobs/stages added and removed.
 - **Config**: `.env*` (variable **names** only, never values), JSON/YAML (top-level keys), tsconfig, eslint, application.yml, appsettings, Makefile, CODEOWNERS and so on.
-- **Import graph**: JS/TS (relative, `.js` extension pointing at `.ts`, `index.*`, `@/` alias, workspace packages), Python (relative and absolute) and Go (via the go.mod `module`). Keeps only the changed files and their direct neighbors (what they import and what imports them). Above 6,000 source files, only the changed files are read.
+- **Import graph**: keeps only the changed files and their direct neighbors (what they import and what imports them). Above 6,000 source files, only the changed files are read.
+
+  | Language | Resolved |
+  |---|---|
+  | JS/TS | relative, `.js` pointing at `.ts`, `index.*`, workspace packages; nearest `tsconfig.json`/`jsconfig.json` `compilerOptions.paths` + `baseUrl` (wildcards, several targets, `extends` one level, comments and trailing commas); `@/` and `~/` as a fallback |
+  | Python | relative and absolute |
+  | Go | via the go.mod `module` |
+  | Java / Kotlin | `import a.b.C` → `**/src/(main\|test)/(java\|kotlin)/a/b/C.*`; static members and nested types → the class file; `a.b.*` → the package files (max 20). Same-package references without an import are not edges |
+  | Rust | `mod x;` and `use crate::/self::/super::` → `x.rs` or `x/mod.rs` (a trailing item name is dropped). Other crates are not followed |
+  | C# | `using Ns;` → files declaring `namespace Ns` (max 20); `using static Ns.Type` → `Type.cs` in `Ns`. Best effort: types used without a `using` are not edges |
 - **Inline diff**: at most 400 lines per file and 12,000 in total. Sensitive files (`.env`, `*.pem`, `*.key`, `id_rsa`, `secrets.*`, `credentials.*`) never have their diff embedded.
 
 ### 2. `render`: report and diagrams
 
 Reads `extraction.json`, and optionally `narrative.json` and `--context <dir>`. Writes:
 
-- `report.html`: inline CSS, JS and SVG, no CDN, light and dark via `prefers-color-scheme`, readable on a phone (wide diagrams get their own scroll and a "fit" button).
-- `diagrams/<id>.excalidraw`: one per diagram (`architecture`, `file-graph`, `flow-*`, `flowchart-*`, `timeline`). Rectangles, ellipses and diamonds with bound text (`containerId` + `boundElements`), arrows with `startBinding`/`endBinding` pointing at the shapes, and the shapes listing the arrow back. The "download .excalidraw" button in the HTML embeds the same JSON as a `data:` URL, so the report alone is enough.
+- `report.html`: inline CSS, JS and SVG, no CDN, light and dark via `prefers-color-scheme`, readable on a phone: below 560 px data tables become labelled rows, and wide diagrams keep their own scroll ("fit" starts on only if it shrinks the diagram at most 1.6×).
+- `diagrams/<id>.excalidraw`: one per diagram (`architecture`, `file-graph`, `flow-*`, `flowchart-*`, `timeline`, plus `architecture-grouped`/`file-graph-grouped` for dense graphs). Rectangles, ellipses and diamonds with bound text (`containerId` + `boundElements`), arrows with `startBinding`/`endBinding` pointing at the shapes, and the shapes listing the arrow back. The "download .excalidraw" button in the HTML embeds the same JSON as a `data:` URL, so the report alone is enough.
 
 Sections: header (title, provider, base..head, author, CI, work items), Requested × Delivered, change map (treemap + module table), architecture (modules and file graph), systems touched, flows, factory timeline, risks and tests, files with a collapsible diff and a filter.
 
 **Diagram layout**: deterministic layers, no library. Cycles are broken by DFS in alphabetical order, layers come from the longest path, long edges get virtual nodes (so the arrow goes through a reserved slot instead of across boxes), ordering uses 6 barycenter passes with ties broken by id, and edges are orthogonal with rounded corners. Architecture and file graph go left to right; flowcharts top to bottom. Nodes without edges go to a separate grid. When the whole change sits in one or two modules (a feature inside `src/`, say), the architecture view zooms in and groups by the two directories below the common prefix. Sequence diagrams: columns spaced by the longest message between them.
+
+**Dense graphs**: when the architecture or the file graph draws more than 40 edges, the report shows a grouped graph first (files by directory, modules by parent directory, going up one directory level at a time until it has 40 edges or fewer, without collapsing into one box); edges carry the import count. The full graph sits in a collapsed "Show the full graph" section and is exported too. Why 40: the file graph shows at most 36 nodes, so past 40 edges the average node has more than two connections, the channels between columns carry several parallel arrows and crossings pile up; below it the full graph is still followable and grouping would only hide detail.
 
 ## Extracted vs inferred
 
@@ -138,10 +160,14 @@ Card, intake and spec show up as "Requested"; the diff is the "Delivered" side. 
 
 ## Testing
 
-`npm test` (node:test, no dependencies) runs 85 tests.
+`npm test` (node:test, no dependencies) runs 111 tests; `orca plugin test .` checks the Orca plugin.
 
 - Extraction in git repos created in a temp directory: rename with `oldPath`, deletion, binary, addition, dependency bumps (npm, pyproject, go.mod), Express/FastAPI/Go routes, SQL migration and Prisma diff, Dockerfile, compose, Terraform, k8s, CI for the five providers (GitHub, GitLab, Azure, Bitbucket, Gitea), `.env.example` variable names without values, JS/TS/Python/Go import graph, `--worktree` with an untracked file, default base from the merge-base, credential stripping from the remote, determinism.
 - Isolated parsers: pom with properties, csproj, Cargo, Poetry, requirements, Gradle, route regexes (Express, Fastify, FastAPI, Flask, Spring, ASP.NET, Go, NestJS), file-based routes, code migrations, ORM, CI jobs, unified diff parser, import resolution in a monorepo.
+- Routes: multi-line NestJS/Spring/FastAPI/Express declarations, every prefix source in the table above, prefixes from an importing file (Express and FastAPI, in a temp git repo), added/removed/modified from file contents, computed and commented-out routes ignored. Migrations: partially edited multi-line SQL, multi-line Alembic/Django, Liquibase XML/YAML, EF.
+- Imports: tsconfig/jsconfig paths (wildcards, several targets, exact patterns, `extends`, JSONC), Java/Kotlin (class, static, wildcard), Rust (`mod`, `crate`/`self`/`super`), C# namespaces, and the resulting graph edges.
+- Dense graphs: aggregation counts, directory coarsening, the 40/41 threshold, determinism, grouped architecture, grouped view first with the full graph collapsed and both exported.
+- Phone width: the CSS has the phone rules and every data-table cell has a label. Checked by hand at an emulated 390×844 viewport (device scale 3) in Chrome through puppeteer, on the example report and on a real two-commit branch: no horizontal page scroll, no clipped labels.
 - Providers: detection by URL (https, ssh, scp, Azure in its three forms, GitLab subgroups), mapping of gh/glab/az/tea/Bitbucket payloads with fake exec and fetch, degrading without a CLI, branch or credentials, Bitbucket token kept out of the output.
 - Narrative: valid example, schema and semantic errors with clear messages, warning for a cited file outside the diff.
 - Diagrams: layout without overlap and deterministic, routed cycles, valid Excalidraw (unique ids, bindings resolving both ways, text with a container that lists it), deterministic output, the validator catching broken documents, label escaping in SVG.
@@ -152,10 +178,10 @@ Card, intake and spec show up as "Requested"; the diff is the "Delivered" side. 
 ## Not tested
 
 - The real `glab`, `tea` and `az repos pr` CLIs and the Bitbucket API: only simulated payloads. The real `gh` ran (no PR for the branch, it degraded as expected).
-- Phone width: checked in headless Chrome at 500 px (its minimum), not on a 390 px device.
-- The route and migration regexes catch common single-line patterns; dynamically mounted routes, nested router prefixes and multi-line decorators slip through.
-- The import graph does not read `tsconfig.paths` beyond `@/` and `~/`, nor imports in Java, C#, Kotlin or Rust.
-- Dense graphs (dozens of edges between files) stay readable with scrolling, but crowded.
+- The `.excalidraw` files are validated against the Excalidraw schema structure (required fields, bindings, containers), but were not opened automatically in excalidraw.com or in the Orca plugin.
+- Phone width: an emulated 390 px viewport in desktop Chrome, not a physical phone or Safari.
+- Routes: paths and prefixes computed at runtime; mounts more than one file away; NestJS `RouterModule`/`setGlobalPrefix`; Rails/Laravel route files. Base-side prefixes from other files come from the head import graph.
+- Imports: Java/Kotlin outside `src/(main|test)/(java|kotlin)`, same-package references, Kotlin top-level functions; Rust across crates and `#[path]`; C# types used without a `using`; tsconfig `extends` from packages or more than one level; above 6,000 source files the C# namespace index only sees the changed files.
 
 ## Layout
 
