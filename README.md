@@ -11,6 +11,12 @@ Related repos:
 - [orca-software-factory](https://github.com/AndreLucasrs/orca-software-factory): the `factory` CLI calls delivery-lens at the end of each job to render its report.
 - [orca-software-factory-plugin](https://github.com/AndreLucasrs/orca-software-factory-plugin): an Orca panel that opens those reports.
 
+## Use it in Orca
+
+[Open in Orca](https://orca.dev/plugins/andrelucasrs.delivery-lens?catalog=community), or search "Delivery Lens" in Orca's community plugins. No npm install: the plugin runs this repo's own `src/`.
+The panel picks a worktree open in Orca (base and head pre-filled), generates the report into `<worktree>/.delivery-lens/` (kept out of git via `info/exclude`) and opens it in Orca's browser; each `.excalidraw` diagram opens in Orca's editor.
+Optionally it starts your agent CLI (`claude` by default, set in the plugin settings) in an Orca terminal to write `narrative.json`, then re-renders. Recent reports stay listed per worktree.
+
 ## Install
 
 Node 22 or newer (developed on 24). No npm dependencies.
