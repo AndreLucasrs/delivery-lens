@@ -55,14 +55,16 @@ ${hint ? `<p class="hint">${esc(hint)}</p>` : ''}${scene.note ? `<p class="hint"
   const links = [];
   if (safeHref(pr?.url)) links.push(`<a href="${esc(pr.url)}" rel="noopener noreferrer">${esc(T.openPr)} #${esc(pr.number)}</a>`);
   if (safeHref(ex.repo?.links?.compare) && !ex.range?.worktree) links.push(`<a href="${esc(ex.repo.links.compare)}" rel="noopener noreferrer">${esc(T.compare)}</a>`);
+  // Why: a factory card is the whole card text; the chip shows its first line, the rest is in the title.
+  const chipLabel = (w) => { const first = String(w).split('\n')[0].trim(); return first.length > 80 ? `${first.slice(0, 79)}…` : first; };
   const workItems = [...(pr?.workItems || []).map((w) => w.title ? `${w.id} ${w.title}` : w.id), ...(job?.card ? [typeof job.card === 'string' ? job.card : (job.card.id || job.card.title || '')] : [])].filter(Boolean);
   const meta = [
     [T.provider, `${esc(ex.repo?.provider || 'unknown')}${ex.repo?.host ? ` · ${esc(ex.repo.host)}` : ''}`],
-    [T.range, `<code>${esc(ex.range?.baseRef && !/^[0-9a-f]{40}$/.test(ex.range.baseRef) ? ex.range.baseRef : short(ex.range?.base))}</code> … <code>${esc(ex.range?.worktree ? 'worktree' : (ex.range?.headRef && ex.range.headRef !== 'HEAD' ? ex.range.headRef : short(ex.range?.head)))}</code> <span class="muted">(${esc(short(ex.range?.base))}..${esc(short(ex.range?.head))}; ${esc(T.baseReason)} ${esc(ex.range?.baseReason || '')})</span>`],
+    [T.range, `<code>${esc(ex.range?.baseRef && !/^[0-9a-f]{40}$/.test(ex.range.baseRef) ? ex.range.baseRef : short(ex.range?.base))}</code> … <code>${esc(ex.range?.worktree ? 'worktree' : (ex.range?.headRef && ex.range.headRef !== 'HEAD' ? ex.range.headRef : short(ex.range?.head)))}</code> <span class="muted">(${esc(short(ex.range?.base))}..${esc(short(ex.range?.head))}; ${esc(ex.range?.baseReason === 'explicit' ? T.baseExplicit : `${T.baseReason} ${ex.range?.baseReason || ''}`)})</span>`],
     ex.repo?.branch ? [T.branch, `<code>${esc(ex.repo.branch)}</code>`] : null,
     author ? [T.author, esc(author)] : null,
     pr?.ci ? [T.ci, `<span class="ci ci-${esc(pr.ci.overall)}">${esc(pr.ci.overall)}</span> <span class="muted">${esc(Object.entries(pr.ci.counts).map(([k, v]) => `${v} ${k}`).join(', '))}</span> ${badge('provider')}`] : null,
-    workItems.length ? [T.workItems, workItems.map((w) => `<span class="chip">${esc(w)}</span>`).join(' ')] : (ex.workItemRefs?.length ? [T.workItems, ex.workItemRefs.map((w) => `<span class="chip">${esc(w)}</span>`).join(' ') + ` ${badge('extracted')}`] : null),
+    workItems.length ? [T.workItems, workItems.map((w) => `<span class="chip" title="${esc(w)}">${esc(chipLabel(w))}</span>`).join(' ')] : (ex.workItemRefs?.length ? [T.workItems, ex.workItemRefs.map((w) => `<span class="chip">${esc(w)}</span>`).join(' ') + ` ${badge('extracted')}`] : null),
   ].filter(Boolean);
   sections.push(`<header class="hero">
 <div class="eyebrow">${esc(T.reportTitle)} · ${esc(ex.repo?.name || '')}</div>

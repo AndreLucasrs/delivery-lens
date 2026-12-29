@@ -52,7 +52,7 @@ details>summary{cursor:pointer;font-weight:600}
 .md{overflow-wrap:anywhere}.md pre{white-space:pre-wrap}
 pre{font-family:var(--mono);font-size:.82rem;background:var(--surface2);padding:10px;border-radius:8px;overflow:auto;max-height:420px}
 .empty{color:var(--muted);font-style:italic}
-.chip{display:inline-block;font-size:.75rem;padding:0 7px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);white-space:nowrap}
+.chip{display:inline-block;font-size:.75rem;padding:0 7px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 .legend{font-size:.82rem;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .lg{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:-6px}
 .lg-added,.st-added .tm-x{background:var(--add-bg);border:1px solid var(--add)} .lg-modified{background:var(--chg-bg);border:1px solid var(--chg)}
