@@ -83,9 +83,9 @@
   ],
   "screenshots": [
     {
-      "path": "images/screenshot-panel.png",
-      "alt": "The Delivery Lens panel in Orca next to a generated report with a sequence diagram",
-      "caption": "The panel and a generated report (example data)"
+      "path": "images/use-orca.jpg",
+      "alt": "The Delivery Lens panel next to the report it generated, open in Orca's browser: requested versus delivered, with the agent's narrative marked AI",
+      "caption": "Generate report, then read it in Orca's browser"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # delivery-lens
 
-English | [Português](README.pt-BR.md) · [**Open in Orca**](https://orca.dev/plugins/andrelucasrs.delivery-lens?catalog=community) · [In Orca](#in-orca) · [CLI](#cli) · [Reference](docs/reference.md)
+English | [Português](README.pt-BR.md) · [**Open in Orca**](https://orca.dev/plugins/andrelucasrs.delivery-lens?catalog=community) · [In Orca](#in-orca) · [CLI](#cli) · [Use cases](#use-cases) · [Reference](docs/reference.md)
 
 **See what a branch delivered, not just its diff.** One offline `report.html` with the request next to the delivery, architecture, flows and risks, plus every diagram as an `.excalidraw` file. Works with GitHub, GitLab, Azure DevOps, Bitbucket, Gitea or plain git.
 
@@ -28,8 +28,6 @@ flowchart LR
 
 Install **Delivery Lens** from the community catalog ([Open in Orca](https://orca.dev/plugins/andrelucasrs.delivery-lens?catalog=community)), no npm needed. Pick a worktree, press **Generate report**: it opens in Orca's browser, and the diagrams open in the Excalidraw editor. **Ask an agent for the narrative** adds the AI sections.
 
-![The Delivery Lens panel next to a report](images/screenshot-panel.png)
-
 ## CLI
 
 ```bash
@@ -39,5 +37,29 @@ open /tmp/review/report.html
 ```
 
 Add `--lang` for pt, en, es, de, fr, zh or ja. The agent instructions for the narrative are in [skill/SKILL.md](skill/SKILL.md).
+
+## Use cases
+
+**In Orca.** Pick the worktree, set base and head, press **Generate report**. It opens in Orca's browser; the narrative written by your agent shows up marked **AI**.
+
+```text
+Delivery Lens panel (layers icon) → factory-sandbox · main → base main, head factory/bug-truncate → Generate report
+```
+
+![The Delivery Lens panel next to the report it opened in Orca's browser](images/use-orca.jpg)
+
+**With Claude Code.** Ask for a review. Following [skill/SKILL.md](skill/SKILL.md), Claude runs `delivery-lens extract`, reads the diff, writes `narrative.json`, fixes what `validate` rejects and runs `render`.
+
+```text
+Review branch factory/bug-truncate against main with the delivery-lens skill. Write the report to /tmp/review.
+```
+
+![Claude Code fixing a rejected narrative.json, then rendering the report](images/use-claude-code.png)
+
+**With Pi.** Same skill and prompt, with any model Pi reaches. No Orca needed.
+
+```bash
+pi --skill path/to/skill --model <provider/id>
+```
 
 [docs/reference.md](docs/reference.md) has the commands, providers, what gets extracted, the narrative and factory contracts, and tests. MIT.

@@ -1,6 +1,6 @@
 # delivery-lens
 
-[English](README.md) | Português · [**Abrir no Orca**](https://orca.dev/plugins/andrelucasrs.delivery-lens?catalog=community) · [No Orca](#no-orca) · [CLI](#cli) · [Referência](docs/reference.pt-BR.md)
+[English](README.md) | Português · [**Abrir no Orca**](https://orca.dev/plugins/andrelucasrs.delivery-lens?catalog=community) · [No Orca](#no-orca) · [CLI](#cli) · [Casos de uso](#casos-de-uso) · [Referência](docs/reference.pt-BR.md)
 
 **Veja o que um branch entregou, não só o diff.** Um `report.html` que funciona offline, com o pedido ao lado da entrega, a arquitetura, os fluxos e os riscos, e cada diagrama também como arquivo `.excalidraw`. Funciona com GitHub, GitLab, Azure DevOps, Bitbucket, Gitea ou git puro.
 
@@ -28,8 +28,6 @@ flowchart LR
 
 Instale o **Delivery Lens** pelo catálogo da comunidade ([Abrir no Orca](https://orca.dev/plugins/andrelucasrs.delivery-lens?catalog=community)), sem npm. Escolha uma worktree e clique em **Gerar relatório**: ele abre no navegador do Orca, e os diagramas abrem no editor de Excalidraw. **Pedir narrativa a um agente** acrescenta as seções de IA.
 
-![O painel do Delivery Lens ao lado de um relatório](images/screenshot-panel.png)
-
 ## CLI
 
 ```bash
@@ -39,5 +37,29 @@ open /tmp/review/report.html
 ```
 
 Use `--lang` para pt, en, es, de, fr, zh ou ja. As instruções para o agente escrever a narrativa estão em [skill/SKILL.md](skill/SKILL.md).
+
+## Casos de uso
+
+**No Orca.** Escolha a worktree, defina base e head e clique em **Gerar relatório**. Ele abre no navegador do Orca; a narrativa escrita pelo seu agente aparece marcada como **IA**.
+
+```text
+Painel Delivery Lens (ícone de camadas) → factory-sandbox · main → base main, head factory/bug-truncate → Gerar relatório
+```
+
+![O painel do Delivery Lens ao lado do relatório que ele abriu no navegador do Orca](images/use-orca.pt-BR.jpg)
+
+**Com o Claude Code.** Peça uma revisão. Seguindo o [skill/SKILL.md](skill/SKILL.md), o Claude roda `delivery-lens extract`, lê o diff, escreve o `narrative.json`, corrige o que o `validate` recusa e roda o `render`.
+
+```text
+Review branch factory/bug-truncate against main with the delivery-lens skill. Write the report to /tmp/review.
+```
+
+![Claude Code corrigindo um narrative.json recusado e gerando o relatório](images/use-claude-code.png)
+
+**Com o Pi.** A mesma skill e o mesmo pedido, com qualquer modelo que o Pi alcance. Não precisa do Orca.
+
+```bash
+pi --skill caminho/da/skill --model <provedor/id>
+```
 
 O [docs/reference.pt-BR.md](docs/reference.pt-BR.md) traz os comandos, os provedores, o que é extraído, os contratos da narrativa e da fábrica e os testes. MIT.
