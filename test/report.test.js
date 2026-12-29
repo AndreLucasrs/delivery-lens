@@ -136,3 +136,30 @@ test('CLI: run writes extraction, report and diagrams', () => {
     assert.equal(lines.filter((l) => l.endsWith('.excalidraw')).length, 4);
   } finally { rmSync(d, { recursive: true, force: true }); }
 });
+
+test('phone width (390 px): CSS stacks data tables, wraps treemap labels, keeps diagram scroll', async () => {
+  const { STYLE, SCRIPT } = await import('../src/render/assets.js');
+  const phone = STYLE.match(/@media \(max-width:560px\)\{([\s\S]*?)\n\}/);
+  assert.ok(phone, 'a phone media query exists');
+  for (const rule of ['table.stack thead', 'table.stack td::before{content:attr(data-label)', '.tm-f span,.tm-ml{white-space:normal', 'overflow-wrap:anywhere']) assert.ok(phone[1].includes(rule), `phone CSS has ${rule}`);
+  assert.match(STYLE, /\.dscroll\{overflow:auto/, 'diagrams scroll inside their own box');
+  assert.match(STYLE, /\.toc\{[^}]*overflow-x:auto/, 'the nav scrolls on its own');
+  assert.match(STYLE, /pre\.kv\{white-space:pre-wrap/, 'card JSON wraps');
+  assert.match(SCRIPT, /FIT_MAX_SHRINK=1\.6/, 'auto-fit only when text stays legible');
+  // Every data table (all but the diff table) stacks, and every cell has a label.
+  const tables = [...html.matchAll(/<table class="([^"]*)">([\s\S]*?)<\/table>/g)];
+  assert.ok(tables.length >= 4);
+  for (const [, cls, body] of tables) {
+    if (cls === 'dtable') continue;
+    assert.match(cls, /\bstack\b/);
+    const tds = body.match(/<td\b[^>]*>/g) || [];
+    assert.ok(tds.every((td) => /data-label="/.test(td)), `every cell labelled in table.${cls}`);
+  }
+  assert.ok(!/<table>/.test(html), 'no unstyled tables');
+});
+
+test('stackTable labels cells by column, honouring colspan', async () => {
+  const { stackTable } = await import('../src/render/report.js');
+  const t = stackTable(['A', 'B', 'C', 'D'], ['<tr><td>1</td><td colspan="2" class="x">2</td><td>3</td></tr>']);
+  assert.match(t, /<td data-label="A">1<\/td><td colspan="2" class="x" data-label="B">2<\/td><td data-label="D">3<\/td>/);
+});

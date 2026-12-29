@@ -135,6 +135,25 @@ details.diff{margin:4px 0 0 30px}details.diff summary{font-weight:400;font-size:
 .dtable td{border:0;padding:0 6px;white-space:pre;line-height:1.45}
 .dtable .ln{color:var(--muted);text-align:right;user-select:none;width:1%}
 .dtable .la{background:var(--add-bg)}.dtable .ld{background:var(--del-bg)}.dtable .hh td{color:var(--neu);background:var(--neu-bg);padding:2px 6px}
+pre.kv{white-space:pre-wrap;overflow-wrap:anywhere}
+/* Phones (390 px class): data tables become labelled rows; treemap labels wrap. Diagrams and diffs keep their own scroll. */
+@media (max-width:560px){
+  main{padding:10px}
+  section,header.hero{padding:14px}
+  table.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+  table.stack tr{border-bottom:1px solid var(--border);padding:6px 0}
+  table.stack td{border:0;padding:2px 0 2px 6.5em;position:relative;min-height:1.6em;overflow-wrap:anywhere}
+  table.stack td::before{content:attr(data-label);position:absolute;left:0;top:3px;width:6em;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;overflow-wrap:anywhere}
+  table.stack td:empty{display:none}
+  table.stack td code{word-break:normal;overflow-wrap:anywhere}
+  table.stack .barcol{width:100%}
+  table.stack.mods td.barcol{display:none}
+  .tm-mod{min-width:0;flex-basis:calc(50% - 2px)!important;min-height:140px!important}
+  .tm-f{min-height:fit-content}
+  .tm-f span,.tm-ml{white-space:normal;overflow-wrap:anywhere}
+  .dactions{margin-left:0}
+}
 footer{color:var(--muted);font-size:.85rem;padding:10px 4px 30px}
 .legend2{line-height:2}
 `;
@@ -147,10 +166,12 @@ export const SCRIPT = `
       f.classList.toggle('fit',on);b.setAttribute('aria-pressed',on?'true':'false');
     });
   });
-  // Diagrams wider than the viewport start in "fit" mode on small screens.
+  // On small screens a diagram starts in "fit" mode only if fitting keeps text legible
+  // (shrinks it at most FIT_MAX_SHRINK times); wider ones keep their own scroll.
+  var FIT_MAX_SHRINK=1.6;
   if (window.matchMedia && window.matchMedia('(max-width: 700px)').matches) {
     document.querySelectorAll('figure.diagram').forEach(function(f){
-      var s=f.querySelector('svg'); if(s && s.viewBox && s.viewBox.baseVal.width < 1400){ f.classList.add('fit'); var b=f.querySelector('.fit-btn'); if(b) b.setAttribute('aria-pressed','true'); }
+      var s=f.querySelector('svg'); var box=f.querySelector('.dscroll'); if(s && s.viewBox && box && s.viewBox.baseVal.width <= Math.max(box.clientWidth,320) * FIT_MAX_SHRINK){ f.classList.add('fit'); var b=f.querySelector('.fit-btn'); if(b) b.setAttribute('aria-pressed','true'); }
     });
   }
   var input=document.querySelector('.ffilter');

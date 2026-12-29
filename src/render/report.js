@@ -103,9 +103,7 @@ ${links.length ? `<p class="links">${links.join(' · ')}</p>` : ''}
   sections.push(`<section id="map"><h2>${esc(T.changeMap)} ${badge('extracted')}</h2><p class="hint">${esc(T.changeMapHint)}</p>
 <div class="legend">${['added', 'modified', 'renamed', 'deleted'].map((s) => `<span class="lg lg-${s}"></span>${esc(T[s] || s)}`).join(' ')}</div>
 <div class="treemap">${treemapHtml(ex)}</div>
-<div class="scroll"><table class="mods"><thead><tr><th>${esc(T.modules)}</th><th>${esc(T.files)}</th><th>+/−</th><th class="barcol"></th><th>${esc(T.systems)}</th></tr></thead><tbody>
-${(ex.modules || []).map((m) => `<tr><td><code>${esc(m.name)}</code></td><td>${m.files}</td><td class="nowrap"><span class="pos">+${num(m.additions)}</span> <span class="neg">−${num(m.deletions)}</span></td><td class="barcol">${bar(m.additions, m.deletions, maxChurn(ex.modules))}</td><td>${m.systems.map((s) => `<span class="chip">${esc(s)}</span>`).join(' ')}</td></tr>`).join('')}
-</tbody></table></div></section>`);
+${stackTable([T.modules, T.files, '+/−', '', T.systems], (ex.modules || []).map((m) => `<tr><td><code>${esc(m.name)}</code></td><td>${m.files}</td><td class="nowrap"><span class="pos">+${num(m.additions)}</span> <span class="neg">−${num(m.deletions)}</span></td><td class="barcol">${bar(m.additions, m.deletions, maxChurn(ex.modules))}</td><td>${m.systems.map((s) => `<span class="chip">${esc(s)}</span>`).join(' ')}</td></tr>`), { cls: 'mods', headClass: ['', '', '', 'barcol', ''] })}</section>`);
 
   /* ---------- architecture ---------- */
   sections.push(`<section id="arch"><h2>${esc(T.architecture)}</h2>${diagramCard(arch, T.architectureHint)}${fg ? diagramCard(fg) : `<p class="empty">${esc(T.noGraph)}</p>`}</section>`);
@@ -140,7 +138,7 @@ ${r.reviews.map((v) => `<h4>${esc(v.name)} <span class="verdict v-${esc(v.verdic
     ? `<ul class="risks">${[...narrative.risks].sort((a, b) => sevRank(b.severity) - sevRank(a.severity)).map((r) => `<li class="risk sev-${esc(r.severity)}"><span class="sev">${esc(T.severity[r.severity] || r.severity)}</span><div><strong>${esc(r.title)}</strong>${r.detail ? `<p>${esc(r.detail)}</p>` : ''}${r.mitigation ? `<p class="muted">↳ ${esc(r.mitigation)}</p>` : ''}${fileRefs(r.files)}</div></li>`).join('')}</ul>`
     : `<p class="empty">${esc(T.noRisks)}</p>`;
   const ev = narrative?.tests?.evidence || [];
-  const tests = `${narrative?.tests?.summary ? `<p>${esc(narrative.tests.summary)}</p>` : ''}${ev.length ? `<div class="scroll"><table><thead><tr><th>${esc(T.status)}</th><th>${esc(T.kind)}</th><th>${esc(T.details)}</th></tr></thead><tbody>${ev.map((e) => `<tr><td><span class="res res-${esc(e.result)}">${esc(T.result[e.result] || e.result)}</span></td><td>${esc(e.kind)}</td><td>${esc(e.description)}${e.command ? `<br><code>${esc(e.command)}</code>` : ''}${fileRefs(e.files)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="empty">${esc(T.noTests)}</p>`}${narrative?.tests?.notTested?.length ? `<h4>${esc(T.notTested)}</h4><ul>${narrative.tests.notTested.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
+  const tests = `${narrative?.tests?.summary ? `<p>${esc(narrative.tests.summary)}</p>` : ''}${ev.length ? stackTable([T.status, T.kind, T.details], ev.map((e) => `<tr><td><span class="res res-${esc(e.result)}">${esc(T.result[e.result] || e.result)}</span></td><td>${esc(e.kind)}</td><td>${esc(e.description)}${e.command ? `<br><code>${esc(e.command)}</code>` : ''}${fileRefs(e.files)}</td></tr>`)) : `<p class="empty">${esc(T.noTests)}</p>`}${narrative?.tests?.notTested?.length ? `<h4>${esc(T.notTested)}</h4><ul>${narrative.tests.notTested.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
   sections.push(`<section id="risks"><h2>${esc(T.risksTests)}</h2><div class="two"><div class="col"><h3>${esc(T.risks)} ${badge('inferred')}</h3>${risks}</div><div class="col"><h3>${esc(T.tests)} ${badge('inferred')}</h3>${tests}
 <p class="facts">${badge('extracted')} ${esc(T.plural('nTestFiles', testFiles.length))}${testFiles.length ? `: ${testFiles.slice(0, 12).map((f) => `<code>${esc(f.path)}</code>`).join(', ')}${testFiles.length > 12 ? '…' : ''}` : ''}</p>
 ${pr?.ci ? `<p class="facts">${badge('provider')} CI: <span class="ci ci-${esc(pr.ci.overall)}">${esc(pr.ci.overall)}</span></p>` : ''}</div></div></section>`);
@@ -185,6 +183,25 @@ ${sections.join('\n')}
   return { html, diagrams };
 }
 
+/**
+ * A data table that becomes a stack of labelled rows on phones (see `table.stack`
+ * in assets.js): every <td> gets data-label from its column header, so nothing is
+ * squeezed into one-character columns at 390 px.
+ */
+export function stackTable(head, rows, { cls = '', headClass = [] } = {}) {
+  const labelled = rows.map((row) => {
+    let col = 0;
+    return row.replace(/<td(\s[^>]*)?>/g, (m, attrs = '') => {
+      const label = head[col] ?? '';
+      const span = Number((attrs.match(/colspan="(\d+)"/) || [])[1] || 1);
+      col += span;
+      return `<td${attrs} data-label="${esc(label)}">`;
+    });
+  });
+  const ths = head.map((h, i) => `<th${headClass[i] ? ` class="${headClass[i]}"` : ''}>${esc(h)}</th>`).join('');
+  return `<div class="scroll"><table class="stack${cls ? ` ${cls}` : ''}"><thead><tr>${ths}</tr></thead><tbody>${labelled.join('')}</tbody></table></div>`;
+}
+
 function sevRank(s) { return { high: 3, medium: 2, low: 1 }[s] || 0; }
 
 function fileRefs(files) {
@@ -223,7 +240,7 @@ function factsSentence(ex, T) {
 function systemsHtml(ex, T) {
   const s = ex.systems || {};
   const out = [];
-  const table = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  const table = (head, rows) => stackTable(head, rows);
   const deps = s.dependencies || [];
   if (deps.length) {
     const rows = [];
