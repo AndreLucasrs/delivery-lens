@@ -7,6 +7,8 @@ description: Build a visual "what was delivered" review (report.html + .excalidr
 
 You (the agent) write only `narrative.json`. The tool extracts facts and renders.
 
+The `delivery-lens` CLI (Node 22+) must be on PATH. If `command -v delivery-lens` finds nothing, stop and ask the person to install it with `npm install -g github:AndreLucasrs/delivery-lens`; do not install it yourself. The schema ships with the CLI, at `$(npm root -g)/delivery-lens/schema/narrative.schema.json`.
+
 ## Steps
 
 1. **Extract** (deterministic facts):
@@ -20,7 +22,7 @@ You (the agent) write only `narrative.json`. The tool extracts facts and renders
    - In extraction.json, look at `files`, `systems`, `importGraph`, `commits`.
    - If there is a factory job dir, read `job.json`, `intake.md`, `spec.md` and `round-N/*`.
 
-3. **Write** `<out>/narrative.json` following `schema/narrative.schema.json`:
+3. **Write** `<out>/narrative.json` following the schema (above):
    - `summary.requested`: what the card/spec/PR asked for. Leave it out if you don't know.
    - `summary.delivered`: what the diff actually does. 1 to 5 sentences.
    - `summary.gaps`: requested but missing, or delivered but not requested.
@@ -57,4 +59,4 @@ You (the agent) write only `narrative.json`. The tool extracts facts and renders
 }
 ```
 
-A full example lives in `examples/narrative.example.json`.
+A full example ships with the CLI, at `$(npm root -g)/delivery-lens/examples/narrative.example.json`.

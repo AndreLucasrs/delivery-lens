@@ -1,6 +1,6 @@
 # delivery-lens
 
-[English](README.md) | Português · [**Abrir no Orca**](https://orca.dev/plugins/andrelucasrs.delivery-lens?catalog=community) · [No Orca](#no-orca) · [CLI](#cli) · [Casos de uso](#casos-de-uso) · [Referência](docs/reference.pt-BR.md)
+[English](README.md) | Português · [**Abrir no Orca**](https://orca.dev/plugins/andrelucasrs.delivery-lens?catalog=community) · [No Orca](#no-orca) · [CLI](#cli) · [No seu agente](#no-seu-agente) · [Casos de uso](#casos-de-uso) · [Referência](docs/reference.pt-BR.md)
 
 **Veja o que um branch entregou, não só o diff.** Um `report.html` que funciona offline, com o pedido ao lado da entrega, a arquitetura, os fluxos e os riscos, e cada diagrama também como arquivo `.excalidraw`. Funciona com GitHub, GitLab, Azure DevOps, Bitbucket, Gitea ou git puro.
 
@@ -36,7 +36,28 @@ delivery-lens run --repo . --out-dir /tmp/review       # a base padrão é o mer
 open /tmp/review/report.html
 ```
 
-Use `--lang` para pt, en, es, de, fr, zh ou ja. As instruções para o agente escrever a narrativa estão em [skill/SKILL.md](skill/SKILL.md).
+Use `--lang` para pt, en, es, de, fr, zh ou ja. As instruções para o agente escrever a narrativa estão em [skills/delivery-lens/SKILL.md](skills/delivery-lens/SKILL.md).
+
+## No seu agente
+
+A mesma skill vem como plugin para cada agente. Instale a CLI antes (acima) e depois:
+
+| Agente | Instalação |
+|---|---|
+| Claude Code | `/plugin marketplace add AndreLucasrs/delivery-lens` e depois `/plugin install delivery-lens@delivery-lens` |
+| Codex | `codex plugin marketplace add AndreLucasrs/delivery-lens` e depois instale em `/plugins` |
+| Gemini CLI | `gemini extensions install https://github.com/AndreLucasrs/delivery-lens` |
+| Antigravity | `agy plugin install https://github.com/AndreLucasrs/delivery-lens` |
+| Pi | `pi install git:github.com/AndreLucasrs/delivery-lens` |
+| Cursor | pelo marketplace do Cursor |
+
+O OpenCode lê a skill da pasta de skills dele:
+
+```bash
+mkdir -p ~/.config/opencode/skills/delivery-lens
+curl -fsSL https://raw.githubusercontent.com/AndreLucasrs/delivery-lens/main/skills/delivery-lens/SKILL.md \
+  -o ~/.config/opencode/skills/delivery-lens/SKILL.md
+```
 
 ## Casos de uso
 
@@ -48,7 +69,7 @@ Painel Delivery Lens (ícone de camadas) → factory-sandbox · main → base ma
 
 ![O painel do Delivery Lens ao lado do relatório que ele abriu no navegador do Orca](images/use-orca.pt-BR.jpg)
 
-**Com o Claude Code.** Peça uma revisão. Seguindo o [skill/SKILL.md](skill/SKILL.md), o Claude roda `delivery-lens extract`, lê o diff, escreve o `narrative.json`, corrige o que o `validate` recusa e roda o `render`.
+**Com o Claude Code.** Peça uma revisão. Seguindo o [skills/delivery-lens/SKILL.md](skills/delivery-lens/SKILL.md), o Claude roda `delivery-lens extract`, lê o diff, escreve o `narrative.json`, corrige o que o `validate` recusa e roda o `render`.
 
 ```text
 Review branch factory/bug-truncate against main with the delivery-lens skill. Write the report to /tmp/review.

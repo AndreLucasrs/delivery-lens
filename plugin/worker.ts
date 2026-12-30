@@ -67,7 +67,7 @@ export const fileUrl = (abs: string) => `file://${abs.split(sep).map(encodeURICo
 function copySkill(dir: string): void {
   const skillDir = join(dir, 'skill')
   mkdirSync(skillDir, { recursive: true })
-  copyFileSync(join(PLUGIN_ROOT, 'skill', 'SKILL.md'), join(skillDir, 'SKILL.md'))
+  copyFileSync(join(PLUGIN_ROOT, 'skills', 'delivery-lens', 'SKILL.md'), join(skillDir, 'SKILL.md'))
   copyFileSync(join(PLUGIN_ROOT, 'schema', 'narrative.schema.json'), join(skillDir, 'narrative.schema.json'))
   copyFileSync(join(PLUGIN_ROOT, 'examples', 'narrative.example.json'), join(skillDir, 'narrative.example.json'))
 }

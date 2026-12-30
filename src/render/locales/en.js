@@ -13,7 +13,7 @@ export default {
   requestedVsDelivered: 'Requested vs delivered', requested: 'Requested', delivered: 'Delivered', gaps: 'Gaps and deviations',
   card: 'Card', intake: 'Intake', spec: 'Spec', prDescription: 'PR/MR description', factsSummary: 'Facts summary',
   nothingRequested: 'No card, spec or PR description. Pass --context or run with an authenticated provider CLI.',
-  noNarrative: 'No narrative.json. An agent can write one following schema/narrative.schema.json (see skill/SKILL.md).',
+  noNarrative: 'No narrative.json. An agent can write one following schema/narrative.schema.json (see skills/delivery-lens/SKILL.md).',
   highlights: 'Highlights',
   changeMap: 'Change map', changeMapHint: 'Area proportional to changed lines. Colour = file status.',
   architecture: 'Architecture', architectureHint: 'Affected modules and the dependencies between them (import graph). Changed in colour; context dashed.',

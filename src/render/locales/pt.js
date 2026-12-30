@@ -11,7 +11,7 @@ export default {
   requestedVsDelivered: 'Pedido × Entregue', requested: 'Pedido', delivered: 'Entregue', gaps: 'Lacunas e desvios',
   card: 'Card', intake: 'Intake', spec: 'Spec', prDescription: 'Descrição do PR/MR', factsSummary: 'Resumo dos fatos',
   nothingRequested: 'Sem card, spec ou descrição do PR. Passe --context ou rode com o provedor autenticado.',
-  noNarrative: 'Sem narrative.json. Um agente pode escrever um seguindo schema/narrative.schema.json (veja skill/SKILL.md).',
+  noNarrative: 'Sem narrative.json. Um agente pode escrever um seguindo schema/narrative.schema.json (veja skills/delivery-lens/SKILL.md).',
   highlights: 'Destaques',
   changeMap: 'Mapa de mudanças', changeMapHint: 'Área proporcional às linhas alteradas. Cor = status do arquivo.',
   architecture: 'Arquitetura', architectureHint: 'Módulos afetados e as dependências entre eles (grafo de imports). Mudados em cor; contexto tracejado.',

@@ -1,0 +1,16 @@
+{
+  "name": "delivery-lens",
+  "description": "Delivery Lens: a visual report of what a git branch delivered.",
+  "owner": {
+    "name": "Andre",
+    "url": "https://github.com/AndreLucasrs"
+  },
+  "plugins": [
+    {
+      "name": "delivery-lens",
+      "source": "./",
+      "description": "Visual delivery report for a git branch: offline report.html plus Excalidraw sequence, flowchart and architecture diagrams. Works with GitHub, GitLab, Azure DevOps, Bitbucket, Gitea or plain git.",
+      "version": "0.3.0"
+    }
+  ]
+}
