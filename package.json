@@ -1,6 +1,6 @@
 {
   "name": "delivery-lens",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Visual, provider-agnostic delivery report for a branch: offline HTML plus Excalidraw sequence, flowchart and architecture diagrams.",
   "type": "module",
   "bin": {
@@ -18,7 +18,6 @@
   "files": [
     "LICENSE",
     "README.md",
-    "README.pt-BR.md",
     "bin",
     "examples",
     "images",
