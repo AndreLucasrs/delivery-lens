@@ -7,7 +7,7 @@ description: Build a visual "what was delivered" review (report.html + .excalidr
 
 You (the agent) write only `narrative.json`. The tool extracts facts and renders.
 
-The `delivery-lens` CLI (Node 22+) must be on PATH. If `command -v delivery-lens` finds nothing, stop and ask the person to install it with `npm install -g github:AndreLucasrs/delivery-lens`; do not install it yourself. The schema ships with the CLI, at `$(npm root -g)/delivery-lens/schema/narrative.schema.json`.
+The `delivery-lens` CLI (Node 22+) must be on PATH. If `command -v delivery-lens` finds nothing, stop and ask the person to install it with `npm install -g delivery-lens`; do not install it yourself. The schema ships with the CLI, at `$(npm root -g)/delivery-lens/schema/narrative.schema.json`.
 
 ## Steps
 
