@@ -1,6 +1,6 @@
 {
   "name": "delivery-lens",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "description": "Visual, provider-agnostic delivery report for a branch: offline HTML plus Excalidraw sequence, flowchart and architecture diagrams.",
   "type": "module",
   "bin": {
@@ -23,9 +23,15 @@
     "orca-plugin.json",
     "plugin",
     "schema",
-    "skill",
+    "skills",
     "src",
-    "docs"
+    "docs",
+    ".claude-plugin",
+    ".codex-plugin",
+    ".cursor-plugin",
+    "gemini-extension.json",
+    "plugin.json",
+    ".agents"
   ],
   "license": "MIT",
   "private": true,
@@ -38,7 +44,9 @@
     "gitlab",
     "azure-devops",
     "bitbucket",
-    "orca-plugin"
+    "orca-plugin",
+    "pi-package",
+    "agent-skill"
   ],
   "repository": {
     "type": "git",
@@ -47,5 +55,11 @@
   "homepage": "https://github.com/AndreLucasrs/delivery-lens#readme",
   "bugs": {
     "url": "https://github.com/AndreLucasrs/delivery-lens/issues"
+  },
+  "pi": {
+    "skills": [
+      "./skills"
+    ],
+    "image": "https://raw.githubusercontent.com/AndreLucasrs/delivery-lens/main/images/cover.png"
   }
 }

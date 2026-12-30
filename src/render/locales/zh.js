@@ -11,7 +11,7 @@ export default {
   requestedVsDelivered: '需求与交付', requested: '需求', delivered: '交付', gaps: '缺口与偏差',
   card: '卡片', intake: 'Intake', spec: 'Spec', prDescription: 'PR/MR 描述', factsSummary: '事实摘要',
   nothingRequested: '没有卡片、spec 或 PR 描述。请传入 --context，或在已登录平台 CLI 的环境中运行。',
-  noNarrative: '没有 narrative.json。可由智能体按 schema/narrative.schema.json 编写（见 skill/SKILL.md）。',
+  noNarrative: '没有 narrative.json。可由智能体按 schema/narrative.schema.json 编写（见 skills/delivery-lens/SKILL.md）。',
   highlights: '要点',
   changeMap: '变更地图', changeMapHint: '面积与改动行数成正比，颜色表示文件状态。',
   architecture: '架构', architectureHint: '受影响的模块及其依赖关系（导入图）。有改动的着色，上下文用虚线。',

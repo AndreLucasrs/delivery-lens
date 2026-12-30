@@ -27,7 +27,7 @@ With a narrative and factory context:
 
 ```bash
 delivery-lens extract --repo ../my-project --base origin/main --head HEAD --out /tmp/review/extraction.json
-# an agent writes /tmp/review/narrative.json (see skill/SKILL.md)
+# an agent writes /tmp/review/narrative.json (see skills/delivery-lens/SKILL.md)
 delivery-lens render --extraction /tmp/review/extraction.json \
   --narrative /tmp/review/narrative.json --context ../my-project/factory/jobs/job-0001 --out-dir /tmp/review
 ```
@@ -128,7 +128,7 @@ Sequence flows, flowcharts, the delivery summary, gaps, risks and test evidence 
 
 ## Narrative contract
 
-`narrative.json` is written by an agent (Claude Code, Codex, Copilot, Pi…), never by the tool. Schema: [`schema/narrative.schema.json`](schema/narrative.schema.json). Example: [`examples/narrative.example.json`](examples/narrative.example.json). Instructions for the agent: [`skill/SKILL.md`](skill/SKILL.md).
+`narrative.json` is written by an agent (Claude Code, Codex, Copilot, Pi…), never by the tool. Schema: [`schema/narrative.schema.json`](schema/narrative.schema.json). Example: [`examples/narrative.example.json`](examples/narrative.example.json). Instructions for the agent: [`skills/delivery-lens/SKILL.md`](skills/delivery-lens/SKILL.md).
 
 Fields: `version` ("1"), `agent`, `summary` (`requested`, `delivered`, `gaps`), `highlights`, `flows` (participants + steps with `kind` sync/async/return and `changed`), `flowcharts` (start/end/process/decision/io nodes + edges), `risks` (low/medium/high), `tests` (`evidence` with pass/fail/skipped/unknown, `notTested`). Almost everything accepts `files` to cite where it came from.
 
@@ -195,7 +195,8 @@ src/context.js              reads the factory job
 src/render/                 layout, scenes, SVG, Excalidraw, HTML
 src/render/locales/         interface strings per language (pt, en, es, de, fr, zh, ja)
 schema/narrative.schema.json
-skill/SKILL.md
+skills/delivery-lens/SKILL.md
+.claude-plugin/ .codex-plugin/ .cursor-plugin/ .agents/ plugin.json gemini-extension.json   agent plugin manifests (same skill)
 examples/                   sample narrative and factory job
 test/                       node:test
 ```

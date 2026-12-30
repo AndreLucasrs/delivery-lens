@@ -27,7 +27,7 @@ Com narrativa e contexto da fábrica:
 
 ```bash
 delivery-lens extract --repo ../meu-projeto --base origin/main --head HEAD --out /tmp/review/extraction.json
-# um agente escreve /tmp/review/narrative.json (veja skill/SKILL.md)
+# um agente escreve /tmp/review/narrative.json (veja skills/delivery-lens/SKILL.md)
 delivery-lens render --extraction /tmp/review/extraction.json \
   --narrative /tmp/review/narrative.json --context ../meu-projeto/factory/jobs/job-0001 --out-dir /tmp/review
 ```
@@ -128,7 +128,7 @@ Fluxos de sequência, fluxogramas, resumo do que foi entregue, lacunas, riscos e
 
 ## Contrato da narrativa
 
-`narrative.json` é escrito por um agente (Claude Code, Codex, Copilot, Pi…), nunca pela ferramenta. Esquema: [`schema/narrative.schema.json`](schema/narrative.schema.json). Exemplo: [`examples/narrative.example.json`](examples/narrative.example.json). Instruções para o agente: [`skill/SKILL.md`](skill/SKILL.md).
+`narrative.json` é escrito por um agente (Claude Code, Codex, Copilot, Pi…), nunca pela ferramenta. Esquema: [`schema/narrative.schema.json`](schema/narrative.schema.json). Exemplo: [`examples/narrative.example.json`](examples/narrative.example.json). Instruções para o agente: [`skills/delivery-lens/SKILL.md`](skills/delivery-lens/SKILL.md).
 
 Campos: `version` ("1"), `agent`, `summary` (`requested`, `delivered`, `gaps`), `highlights`, `flows` (participantes + passos com `kind` sync/async/return e `changed`), `flowcharts` (nós start/end/process/decision/io + arestas), `risks` (low/medium/high), `tests` (`evidence` com pass/fail/skipped/unknown, `notTested`). Quase tudo aceita `files` para citar a origem.
 
@@ -195,7 +195,8 @@ src/context.js              leitura do job da fábrica
 src/render/                 layout, cenas, SVG, Excalidraw, HTML
 src/render/locales/         textos da interface por idioma (pt, en, es, de, fr, zh, ja)
 schema/narrative.schema.json
-skill/SKILL.md
+skills/delivery-lens/SKILL.md
+.claude-plugin/ .codex-plugin/ .cursor-plugin/ .agents/ plugin.json gemini-extension.json   manifestos de plugin para agentes (mesma skill)
 examples/                   narrativa e job da fábrica de exemplo
 test/                       node:test
 ```

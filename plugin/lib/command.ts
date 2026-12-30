@@ -48,7 +48,7 @@ const LANGUAGE_NAMES: Record<string, string> = {
 export type PromptInput = {
   /** Folder of this report run (holds extraction.json; narrative.json goes here). */
   runDir: string
-  /** Copy of skill/SKILL.md, the schema and the example inside the run folder. */
+  /** Copy of skills/delivery-lens/SKILL.md, the schema and the example inside the run folder. */
   skillDir: string
   /** Absolute path of bin/delivery-lens.js shipped with the plugin. */
   cliPath: string

@@ -11,7 +11,7 @@ export default {
   requestedVsDelivered: '依頼内容と成果物', requested: '依頼内容', delivered: '成果物', gaps: 'ギャップと逸脱',
   card: 'カード', intake: 'インテーク', spec: '仕様', prDescription: 'PR/MR の説明', factsSummary: '事実のまとめ',
   nothingRequested: 'カード、仕様、PR の説明がありません。--context を指定するか、認証済みのプロバイダー CLI で実行してください。',
-  noNarrative: 'narrative.json がありません。エージェントが schema/narrative.schema.json に従って作成できます（skill/SKILL.md 参照）。',
+  noNarrative: 'narrative.json がありません。エージェントが schema/narrative.schema.json に従って作成できます（skills/delivery-lens/SKILL.md 参照）。',
   highlights: 'ハイライト',
   changeMap: '変更マップ', changeMapHint: '面積は変更行数に比例し、色はファイルの状態を表します。',
   architecture: 'アーキテクチャ', architectureHint: '影響を受けるモジュールと依存関係（import グラフ）。変更ありは色付き、コンテキストは破線。',
