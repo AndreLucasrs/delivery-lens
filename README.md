@@ -1,6 +1,6 @@
 # delivery-lens
 
-English | [Português](README.pt-BR.md) · [**Open in Orca**](https://orca.dev/plugins/andrelucasrs.delivery-lens?catalog=community) · [In Orca](#in-orca) · [CLI](#cli) · [In your agent](#in-your-agent) · [Use cases](#use-cases) · [Reference](docs/reference.md)
+English | [Português](README.pt-BR.md) · [npm](https://www.npmjs.com/package/delivery-lens) · [**Open in Orca**](https://orca.dev/plugins/andrelucasrs.delivery-lens?catalog=community) · [In Orca](#in-orca) · [CLI](#cli) · [In your agent](#in-your-agent) · [Use cases](#use-cases) · [Reference](docs/reference.md)
 
 **See what a branch delivered, not just its diff.** One offline `report.html` with the request next to the delivery, architecture, flows and risks, plus every diagram as an `.excalidraw` file. Works with GitHub, GitLab, Azure DevOps, Bitbucket, Gitea or plain git.
 
@@ -31,7 +31,7 @@ Install **Delivery Lens** from the community catalog ([Open in Orca](https://orc
 ## CLI
 
 ```bash
-npm install -g github:AndreLucasrs/delivery-lens       # Node 22+
+npm install -g delivery-lens       # Node 22+
 delivery-lens run --repo . --out-dir /tmp/review       # base defaults to the merge-base with main
 open /tmp/review/report.html
 ```
@@ -48,8 +48,10 @@ The same skill ships as a plugin for each agent. Install the CLI first (above), 
 | Codex | `codex plugin marketplace add AndreLucasrs/delivery-lens`, then install it from `/plugins` |
 | Gemini CLI | `gemini extensions install https://github.com/AndreLucasrs/delivery-lens` |
 | Antigravity | `agy plugin install https://github.com/AndreLucasrs/delivery-lens` |
-| Pi | `pi install git:github.com/AndreLucasrs/delivery-lens` |
-| Cursor | from the Cursor marketplace |
+| Pi | `pi install npm:delivery-lens` |
+| Cursor | Cursor marketplace (listing pending) |
+
+![Installing the plugin in Claude Code and in Antigravity](images/use-agents.png)
 
 OpenCode reads the skill from its skills folder:
 
