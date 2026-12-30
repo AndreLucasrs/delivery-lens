@@ -34,7 +34,6 @@
     ".agents"
   ],
   "license": "MIT",
-  "private": true,
   "keywords": [
     "code-review",
     "excalidraw",
