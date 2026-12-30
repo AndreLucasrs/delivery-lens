@@ -1,6 +1,6 @@
 {
   "name": "delivery-lens",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Visual delivery report for a git branch: offline report.html plus Excalidraw sequence, flowchart and architecture diagrams. Works with GitHub, GitLab, Azure DevOps, Bitbucket, Gitea or plain git.",
   "author": {
     "name": "Andre",
