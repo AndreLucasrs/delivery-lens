@@ -1,6 +1,6 @@
 {
   "name": "delivery-lens",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Visual, provider-agnostic delivery report for a branch: offline HTML plus Excalidraw sequence, flowchart and architecture diagrams.",
   "type": "module",
   "bin": {
@@ -11,7 +11,9 @@
   },
   "scripts": {
     "test": "node --test 'test/*.test.js'",
-    "demo": "node bin/delivery-lens.js run --repo . --out-dir out/self"
+    "demo": "node bin/delivery-lens.js run --repo . --out-dir out/self",
+    "prepack": "node npm/readme.js pack",
+    "postpack": "node npm/readme.js restore"
   },
   "files": [
     "LICENSE",
